@@ -22,10 +22,20 @@ async page=>{
    const check=async(name,fn)=>{
     if(!await tab.evaluate(fn))throw Error(JSON.stringify([width,name,errors,await tab.evaluate(()=>[s.style,s.len,s.lightAngle,history.length,innerHeight,document.documentElement.scrollHeight])]))
    };
-   await slide('#style',0.04,.8);
+   const rail=await tab.locator('#style').boundingBox();
+   const centers=await tab.locator('#looks button').evaluateAll(buttons=>buttons.map(b=>{
+    const r=b.getBoundingClientRect();return r.left+r.width/2
+   }));
+   const at=i=>(centers[i]-rail.x)/rail.width;
+   await slide('#style',at(0),at(1)+.6*(at(2)-at(1)));
    await check('style',()=>s.style>1.5&&s.style<1.8&&history.length===1);
    await tab.locator('#undo').tap();
    await check('undo',()=>s.style===0);
+   for(const i of [1,2,0]){
+    await tab.touchscreen.tap(centers[i],rail.y+rail.height/2);
+    if(Math.abs(await tab.evaluate(()=>s.style)-i)>.015)throw Error('Style and hat centers diverged');
+   }
+   for(let i=0;i<3;i++)await tab.locator('#undo').tap();
    await tab.locator('#adjust').tap();
    await tab.waitForTimeout(230);
    const value=await tab.evaluate(()=>s.len);
