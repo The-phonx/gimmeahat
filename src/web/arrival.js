@@ -205,6 +205,11 @@ const arrival=(()=>{
   const old=resultURL;setTimeout(()=>URL.revokeObjectURL(old),60000);resultURL='';shareFile=null
  };
  async function initialize(selected=false){
+  if(!selected&&authChannel.invalidReturn){
+   body.classList.remove('looking');
+   notice.textContent=tr('expiredReturn');
+   return
+  }
   if(!selected&&!discordEntry&&!telegramEntry){
    if(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)await draft.restore();
    body.classList.remove('looking');return

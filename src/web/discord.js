@@ -9,7 +9,23 @@ const authChannel=(()=>{
     sessionStorage.setItem(key,JSON.stringify({path:location.pathname,state,until:Date.now()+600000}))
   }catch{}
  }
- let forwarding=false;
+ const testPage=paths.includes(location.pathname);
+ const hasReturn=()=>testPage&&location.hash.startsWith('#hat-return?');
+ // Mobile browsers can deliver the fragment to a resumed editor without
+ // loading a document. Re-enter the same validated startup path once.
+ const initialReturn=hasReturn();
+ let reloading=false;
+ function resume(){
+  if(!reloading&&hasReturn()){
+   reloading=true;
+   location.reload()
+  }
+ }
+ if(testPage){
+  window.addEventListener('hashchange',resume);
+  window.addEventListener('pageshow',event=>{if(event.persisted)resume()})
+ }
+ let forwarding=false,invalidReturn=initialReturn;
  try{
   const ticket=JSON.parse(sessionStorage.getItem(key));
   if(ticket&&paths.includes(ticket.path)&&ticket.until>Date.now()){
@@ -22,13 +38,17 @@ const authChannel=(()=>{
      // A fragment keeps the code out of the second HTTP request.
      location.replace(ticket.path+'#hat-return'+query);forwarding=true
     }else{
-     sessionStorage.removeItem(key);
-     window.history.replaceState(null,'',ticket.path+query)
+     window.history.replaceState(null,'',ticket.path+query);
+     invalidReturn=false;
+     sessionStorage.removeItem(key)
     }
    }
   }
  }catch{}
- return {remember,forwarding}
+ if(invalidReturn){
+  try{window.history.replaceState(null,'',location.pathname)}catch{}
+ }
+ return {remember,forwarding,invalidReturn}
 })();
 const discordFlow=(()=>{
  const params=new URLSearchParams(location.search),state=params.get('state')||'';

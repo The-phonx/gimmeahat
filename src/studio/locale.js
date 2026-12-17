@@ -1,5 +1,6 @@
 // The same labels serve the icon tooltips and screen readers.
 const translations={
+ expiredReturn:['授权已失效，请重新选择平台。','Sign-in expired. Choose a platform to retry.','認証の有効期限が切れました。もう一度サービスを選択してください。'],
  cropTitle:['裁剪头像','Crop photo','画像を切り抜く'],
  cropHint:['拖动选框调整位置，拖动四角调整大小。','Drag the frame to move it. Drag a corner to resize.','枠をドラッグして移動し、四隅でサイズを調整します。'],
  saveHelp:['也可以长按图片保存。','You can also press and hold the image to save it.','画像を長押しして保存することもできます。'],

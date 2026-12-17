@@ -3,8 +3,9 @@ async page=>{
  const local=true;
  const root='https://dazezhang.com/santa/',results=[];
  for(const path of ['','test/','test/beta.html']){
-  for(const provider of ['discord','telegram']){
-   const ctx=await page.context().browser().newContext();
+  for(const scenario of ['discord','telegram',...(path==='test/'?['resume']:[])]){
+   const mobile=scenario==='resume',provider=mobile?'discord':scenario;
+   const ctx=await page.context().browser().newContext(mobile?{isMobile:true,hasTouch:true,viewport:{width:390,height:844}}:{});
    try{
     const t=await ctx.newPage(),calls=[],errors=[];
     t.setDefaultTimeout(7500);
@@ -30,9 +31,20 @@ async page=>{
      }
      return r.abort()
     });
-    await t.goto(root+path+'?connect='+provider);
+    if(mobile){
+     await t.goto(root+path);
+     await t.locator('#upload').setInputFiles('src/web/preview.png');
+     await t.waitForFunction(()=>custom&&face.naturalWidth===1024&&view?.sprite);
+     await t.locator('#load').tap();
+     await t.locator('#discordImport').tap()
+    }else await t.goto(root+path+'?connect='+provider);
     await t.waitForURL(url.origin+'/**');
-    await t.goto(redirect+(discord?'?':'&')+'code=simulated&state='+state);
+    if(mobile){
+     // The browser resumes the previous document, then delivers only the fragment.
+     await t.goto(root+path);
+     await t.waitForFunction(()=>custom&&face.naturalWidth===1024&&view?.sprite);
+     await t.evaluate(state=>location.hash='hat-return?code=simulated&state='+state+'&iss=https%3A%2F%2Fdiscord.com',state)
+    }else await t.goto(redirect+(discord?'?':'&')+'code=simulated&state='+state);
     await t.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite&&!arrival.visible());
     if(discord){
      if(t.url()!==root+path)throw Error('Discord import URL would restart authorization');
@@ -44,9 +56,15 @@ async page=>{
      if(edited!==await t.evaluate(()=>JSON.stringify(snapshot())))throw Error('Discord draft lost on reload');
      await t.locator('#undo').click();
      await t.locator('#removeHat').waitFor({state:'hidden'});
+     if(mobile){
+      // A consumed ticket must not allow replays or reopen an unrelated draft.
+      await t.goto(root+path+'#hat-return?code=simulated&state='+state);
+      await t.locator('#arrivalStatus').waitFor({state:'visible'});
+      if(t.url()!==root+path||await t.locator('#face[src]').count())throw Error('Stale return opened the draft')
+     }
     }else await t.waitForURL(root+path+'?from='+provider);
     if(errors.length||calls.join(',')!=='begin,finish')throw Error(JSON.stringify({path,provider,calls,errors}));
-    results.push([path,provider,calls])
+    results.push([path,scenario,calls])
    }finally{await ctx.close()}
   }
  }
