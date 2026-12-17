@@ -1,5 +1,10 @@
 # Main HTTPS vhost only. Keep beta and production on their existing routes.
+location = /santa/test/ {
+    rewrite ^ /santa/test/index.html last;
+}
 location = /santa/test/index.html {
+    open_file_cache max=4 inactive=30s;
+    open_file_cache_valid 1s;
     gzip_static on;
     gzip_vary on;
     max_ranges 0;
@@ -12,7 +17,7 @@ location = /santa/test/index.html {
         set $santa_log 0;
     }
     if ($request_method !~ ^(GET|HEAD)$) { return 405; }
-    access_log /var/log/nginx/access.log combined if=$santa_log;
+    access_log /var/log/nginx/santa-preview.log combined buffer=4k flush=1s if=$santa_log;
     add_header Cache-Control $santa_cache always;
     add_header Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'none'" always;
     add_header X-Frame-Options DENY always;

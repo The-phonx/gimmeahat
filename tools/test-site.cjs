@@ -75,6 +75,8 @@ touch -r "$dest/index.html" "$stage/index.html.gz"
 mv -Tf "$stage/index.html.gz" "$dest/index.html.gz"
 ln -s "$dest" "$stage/link"
 mv -Tf "$stage/link" test
+# Allow preview workers to revalidate cached file descriptors (valid 1s).
+sleep 2
 echo "$before" | sha256sum -c -
 readlink test
 `;
