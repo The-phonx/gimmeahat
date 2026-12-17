@@ -680,7 +680,7 @@ installLanguage();
 new ResizeObserver(()=>{
  if(card.clientWidth!==layoutWidth)layout()
 }).observe(card);
-face.decode().then(()=>{
+if(sample)face.decode().then(()=>{
  if(seq)return;
  mode(true);
  // The initial plush hat has no outline or compression to match.

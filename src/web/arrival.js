@@ -42,10 +42,10 @@ const arrival=(()=>{
  function enter(){
   if(busy)return;
   finish();say();stop();body.classList.add('arriving');quick();
-  $('#trySample').innerHTML=icon(custom?'back':'hat');labelControl($('#trySample'),tr(custom?'back':'trySample'));
   layout()
  }
  function leave(){
+  if(!custom)return;
   stop();say();$('#backToEdit').hidden=true;body.classList.remove('arriving','importOnly');quick();layout();renderThumbs()
  }
  function present(){
@@ -83,13 +83,10 @@ const arrival=(()=>{
  };
  for(const [key,p] of Object.entries(platforms))picker.add(new Option(p.name,key));
  const discordEntry=discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord');
- // Keep the production draft database selected at startup, then show the
- // same editor as the regular preview before the browser paints.
+ // Stay on the picker until a draft, upload or authorized avatar is ready.
  const directEditor=!discordEntry&&!new URLSearchParams(location.search).has('import');
  picker.value=discordEntry?'discord':'';
- if(directEditor)body.classList.remove('arriving','looking');
- else body.classList.toggle('importOnly',!discordEntry);
- $('#trySample').innerHTML=icon('hat');
+ body.classList.toggle('importOnly',!discordEntry);
  $('#importImage').onclick=()=>$('#upload').click();
  present();picker.onchange=()=>{
   present();
@@ -112,7 +109,6 @@ const arrival=(()=>{
   if(e.key==='Escape'&&!back.hidden&&!$('dialog[open]'))back.click()
  });
  $('#moreSources').onclick=enter;
- $('#trySample').onclick=()=>{++seq;leave();if(!custom)show('library')};
  $('#album').onclick=()=>$('#upload').click();
  $('#screenshot').onclick=()=>$('#screenFile').click();
  $('#screenFile').onchange=e=>{openCrop(e.target.files[0]);e.target.value=''};
@@ -166,9 +162,6 @@ const arrival=(()=>{
    say('链接已复制',true)
   }catch{window.prompt(tr('link'),url)}
  };
- document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&visible()&&!$('dialog[open]')&&e.target!==picker)$('#trySample').click()
- });
  let resultURL='',shareFile=null,originalFile=null,originName='';
  const result=$('#result'),send=$('#nativeShare');
  function remember(file,source){

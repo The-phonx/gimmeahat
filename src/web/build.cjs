@@ -7,9 +7,8 @@ function replace(a,b){
  if(typeof a==='string'?(page.split(a).length!==2):!a.test(page))throw Error('Baseline not matched '+a);
  page=page.replace(a,()=>b);
 }
-const demo='data:image/svg+xml;base64,'+Buffer.from(read('bear.svg')).toString('base64');
-replace(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/,demo);
-replace('original.circumference=100;', 'Object.assign(original,{circumference:100,x:.47,y:.345,size:51});');
+// Only the standalone and preview builds start with a sample photo.
+replace(/ src="data:image\/jpeg;base64,[A-Za-z0-9+/=]+"/,'');
 replace('<link rel="icon" href="data:,">',[
  '<meta name="description" content="给头像戴顶红白圣诞帽。选图、换帽子，在图上调整位置和方向，原尺寸保存。">',
  '<meta name="referrer" content="no-referrer">',
@@ -18,8 +17,6 @@ replace('<link rel="icon" href="data:,">',[
  '<meta property="og:title" content="gimmeahat">',
  '<meta property="og:description" content="给你的头像戴顶圣诞帽。挑样式、调方向，试试哪顶最适合你。">',
  '<meta property="og:url" content="https://dazezhang.com/santa/">',
- '<meta property="og:image" content="https://dazezhang.com/santa/preview.png">',
- '<meta property="og:image:alt" content="戴着红白圣诞帽的小熊">',
  '<meta name="twitter:card" content="summary">',
  '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23ea3433%22 d=%22M3 24Q11-9 29 16Q22 11 20 24Z%22/%3E%3Cpath stroke=%22%23d7dbdd%22 fill=%22white%22 d=%22M4 21h17a4 4 0 0 1 0 8H4a4 4 0 0 1 0-8M28 13a3 3 0 1 0 .1 0%22/%3E%3C/svg%3E">'
 ].join('\n'));

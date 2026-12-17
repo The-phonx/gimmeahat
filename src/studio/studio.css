@@ -228,7 +228,7 @@ p{font-size:12px}
 :is(#details,#lighting) label{display:flex;align-items:center}
 :is(#details,#lighting) label i,.switch i{height:18px;width:18px}
 #toast{display:grid;place-items:center}
-#toast svg,.entryrow svg,.dialoghead svg,#cut svg,#trySample svg,#pinAvatar svg,:is(#details,#lighting) svg,#match svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#toast svg,.entryrow svg,.dialoghead svg,#cut svg,#pinAvatar svg,:is(#details,#lighting) svg,#match svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 #pinAvatar[aria-pressed=true]{background:var(--soft)}
 @media(max-width:370px){.actions button{width:36px;height:36px}}

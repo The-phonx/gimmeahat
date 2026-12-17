@@ -13,19 +13,24 @@ async page=>{
    if(local&&!preview)await t.route(root+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:'dist/web/index.html',contentType:'text/html'}):r.continue());
    const url=root+(preview?'test/':'');
    await t.goto(url);
-   await t.waitForFunction(()=>!!view?.sprite);
+   if(preview)await t.waitForFunction(()=>!!view?.sprite);
+   else{
+    await t.locator('#importImage').waitFor({state:'visible'});
+    await t.keyboard.press('Escape');
+    if(await t.locator('#trySample,#face[src]').count()||await t.locator('.stage').isVisible())throw Error('Unexpected example or empty editor');
+   }
+   const ready=t.waitForEvent('filechooser');
+   await t.locator(preview?'#load':'#importImage').tap();
+   await (await ready).setFiles('assets/sample.jpg');
+   await t.waitForFunction(()=>custom&&face.naturalWidth===495&&!!view?.sprite);
    const ui=await t.evaluate(()=>({
-    direct:!document.body.matches('.arriving,.looking,.importOnly')&&!custom,
+    direct:!document.body.matches('.arriving,.looking,.importOnly')&&custom,
     controls:!!document.querySelector('#testNav'),
     fit:document.documentElement.scrollWidth<=innerWidth,
     head:!!document.querySelector('#headTab'),worker:rasterQueue.available,
     box:['load','save','holder','random'].map(id=>{const {width,height}=document.getElementById(id).getBoundingClientRect();return [width,height]})
    }));
    if(!ui.direct||ui.controls!==preview||ui.head||!ui.worker||!ui.fit)throw Error(JSON.stringify(ui));
-   const ready=t.waitForEvent('filechooser');
-   await t.locator('#load').tap();
-   await (await ready).setFiles('assets/sample.jpg');
-   await t.waitForFunction(()=>custom&&face.naturalWidth===495&&!!view?.sprite);
    await t.waitForTimeout(900);
    await t.locator('#random').tap();
    const download=t.waitForEvent('download');
@@ -48,6 +53,7 @@ async page=>{
     await social.route(root+'discord.php',r=>r.fulfill({status:204}));
     await social.goto(root+'?connect=discord');
     await social.waitForFunction(()=>!document.body.classList.contains('looking')&&document.querySelector('#platform').value==='discord'&&!!document.querySelector('#arrivalStatus').title);
+    if(await social.locator('.stage').isVisible()||!await social.locator('#album').isVisible())throw Error('Invalid fallback');
     results.push('Legacy import and Discord unavailable state passed');
    }
   }finally{await ctx.close()}

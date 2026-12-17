@@ -1,4 +1,4 @@
-#arrival,.arriving .dock,.arriving .tools,.arriving #handles,.arriving #load,.arriving #save,body:not(.arriving) #link{display:none}
+#arrival,.arriving .dock,.arriving .stage,.arriving #load,.arriving #save,body:not(.arriving) #link{display:none}
 #resolving{display:none}
 .looking main,.looking header{visibility:hidden}
 .looking #resolving{display:grid;position:fixed;inset:0;place-content:center;color:var(--muted);animation:loadFade .45s ease-in}
@@ -17,8 +17,8 @@
 .arriving{--side:min(46vw,calc(100svh - var(--head) - 112px),548px);--gap:clamp(44px,7vw,114px)}
 #link{font-weight:500;gap:8px;padding-right:4px}
 #link svg{width:17px;height:17px}
-#arrival .eyebrow,.sourcePicker,.entryrow,.entryfoot,.entryfoot span,.dialoghead,#cropActions,#cropActions>div{display:flex;align-items:center}
-.eyebrow,.entryfoot{justify-content:flex-end}
+#arrival .eyebrow,.sourcePicker,.entryrow,.dialoghead,#cropActions,#cropActions>div{display:flex;align-items:center}
+.eyebrow{justify-content:flex-end}
 .dialoghead,#cropActions{justify-content:space-between}
 .eyebrow{font-size:14px;gap:8px}
 .sourcePicker{position:relative;gap:7px;padding:0 3px 0 12px;font-weight:600;min-height:42px}
@@ -42,8 +42,6 @@
 #handleInput::placeholder{color:#76797d;font-size:14px}
 #findAvatar:not([hidden])+#methods{margin-top:16px}
 #findAvatar:not([hidden])+#methods button{min-height:44px;background:transparent;font-weight:500}
-.entryfoot{margin-top:18px;gap:8px;font-size:13px}
-#trySample{min-height:40px;padding-inline:5px;font-weight:550}
 #arrivalStatus{font-size:14px;line-height:1.6;color:#963323}
 #arrivalStatus:empty{display:none}
 #arrivalStatus:not(:empty){margin-top:12px}
@@ -63,7 +61,7 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
 @media(hover:hover){
  .entryrow button:not(:disabled):hover,.entryrow a:hover,#cut:hover{filter:brightness(.95)}
  .entryrow .dark:not(:disabled):hover,#cut:hover{background:#414347}
- #trySample:hover,#link:hover,.sourcePicker:hover{color:#666}
+ #link:hover,.sourcePicker:hover{color:#666}
 }
 @media(max-width:980px){
  .arriving{--gap:4vw}
@@ -81,7 +79,6 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
  #askTitle{font-size:clamp(23px,6.7vw,30px);margin:5px 0 7px}
  #platformTip{font-size:14px}
  #methods,#findAvatar{margin-top:18px}
- .entryfoot{margin-top:10px}
  #findAvatar:not([hidden])+#methods{margin-top:12px}
  .eyebrow{font-size:13px}
  .entryrow button,.entryrow a,#handleInput{height:47px;min-height:44px}
@@ -96,7 +93,6 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
  #lookup{min-width:78px}
  #handleInput{padding-inline:10px}
  #methods,#findAvatar{margin-top:12px}
- .entryfoot{margin-top:6px}
  #askTitle{margin-top:1px;font-size:23px}
  .sourcePicker{min-height:36px}
 }
@@ -147,7 +143,6 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
 
 .arriving #pinAvatar,.arriving #hatActions,#askTitle,#cropTitle,#outputTitle,#directTip{display:none}
 .dialoghead{justify-content:flex-end}
-#trySample{min-width:42px}
 #link svg,#arrivalStatus svg,#moreSources svg,#useLink svg,#platformTip svg,#pickLabel svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .looking #resolving{font-size:0}
 .looking #resolving:after{content:"";width:24px;height:24px;border:3px solid #ddd;border-top-color:var(--ink);border-radius:50%;animation:wait 1s linear infinite}
