@@ -11,7 +11,6 @@
 #direct #handleInput{padding:0 12px}
 #direct #lookup{min-width:78px;font-size:14px}
 #moreSources{height:42px;padding:0 4px;font-size:13px;font-weight:550}
-#pinAvatar{height:32px;color:var(--ink);white-space:nowrap}
 #direct:has(#findAvatar:focus-within){z-index:2}
 .arriving #arrival{display:block;position:relative;flex:none;width:var(--panel)}
 .arriving{--side:min(46vw,calc(100svh - var(--head) - 112px),548px);--gap:clamp(44px,7vw,114px)}
@@ -145,7 +144,7 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
 .importOnly:has(#drop:not([hidden])) #importImage svg{opacity:1}
 .importOnly:has(#drop:not([hidden])) #importImage::before{border-color:currentColor;border-style:solid}
 
-.arriving #pinAvatar,.arriving #hatActions,#directTip{display:none}
+.arriving #hatActions,#directTip{display:none}
 .dialoghead h2{font-size:18px;line-height:1.3}
 #cropHint,#saveHelp{color:var(--muted)}
 #methods button{flex:1;white-space:normal;line-height:1.25;padding-inline:6px}

@@ -43,7 +43,6 @@ const translations={
  clearDraftHelp:['删除本机保存的图片和进度。','Remove the saved photo and edits from this device.','この端末に保存した画像と編集内容を削除します。'],
  clearConfirm:['清除本机草稿？当前图片仍可编辑，重新选图后恢复自动保存。','Clear the local draft? You can keep editing. Autosave resumes when you choose a new image.','下書きを削除しますか？編集は続けられます。次の画像から自動保存を再開します。'],
  draftError:['无法在本机保存草稿','Local draft unavailable','下書きを保存できません'],
- pinAvatar:['记住头像','Remember avatar','画像を記憶'],forget:['忘记头像','Forget avatar','記憶を削除'],
  virtualHead:['虚拟头型','Virtual head','仮想ヘッド'],reset:['重置帽子','Reset hat','帽子をリセット'],match:['自动匹配','Auto match','自動調整'],
  len:['帽身长度','Length','長さ'],circumference:['头围','Head size','頭囲'],band:['白边宽度','Trim width','縁の幅'],pom:['绒球大小','Pom-pom size','ポンポンの大きさ'],fur:['毛绒度','Fluffiness','毛足'],patina:['包浆','Wear','画質劣化'],
  style:['画风','Style','画風'],presets:['帽型','Hat shapes','帽子の形'],looks:['画风预设','Style presets','画風プリセット'],
@@ -70,10 +69,10 @@ function labelControl(node,text){
 function localize(){
  labelControl($('#adjust'),tr(panel==='parameters'?'closeResult':'adjust'));
  labelControl($('#parameterTabs'),tr('adjust'));
- for(const key of ['save','model','handle','load','pinAvatar']){
+ for(const key of ['save','model','handle','load']){
   const node=$('#'+key);
   const label=!avatar?({save:'saveHat',model:'back',handle:'tilt'}[key]||key):key;
-  labelControl(node,tr(key==='pinAvatar'&&node?.getAttribute('aria-pressed')==='true'?'forget':label))
+  labelControl(node,tr(label))
  }
  labelControl(preview,tr(avatar?'preview':'turn'));
 }

@@ -28,7 +28,6 @@ replace('<body>','<body class="arriving">');
 replace('<div class="actions">','<div class="actions">\n  <button id="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 13v6q0 2 2 2h12q2 0 2-2v-6"/></svg>分享链接</button>');
 replace('accept="image/png,image/jpeg,image/avif,image/webp,image/bmp"','accept="image/png,image/jpeg,image/avif,image/webp,image/bmp,image/gif"');
 replace('</main>',read('arrival.html')+'\n</main>\n'+read('dialogs.html'));
-replace('<button id="load"', '<button id="pinAvatar" hidden><i data-icon="clock"></i></button><button id="load"');
 replace('<section class="dock" aria-label="帽子选项">','<section class="dock" aria-label="帽子选项">\n   <div id="direct" hidden><span id="directTip"></span><button id="moreSources">更多</button></div>');
 replace('<body class="arriving">','<body class="arriving looking"><div id="resolving" role="status">正在准备头像…</div>');
 replace('function toast(message){','function toast(message){\n if(body.classList.contains("arriving")){arrival.say(message);return}');
@@ -37,9 +36,9 @@ replace("$('#load').onclick=()=>$('#upload').click();",'');
 replace('useFile(e.dataTransfer.files[0])',"if(!$('dialog[open]'))useFile(e.dataTransfer.files[0])");
 replace('useFile(e.clipboardData.files[0])','arrival.fromClipboard(e.clipboardData.files[0])');
 replace('if(!file&&!restore)return;', 'if(!file&&!restore)return;\n arrival.stop();arrival.say();');
-replace('// Web avatar metadata', 'arrival.describe();');
+replace('// Web avatar metadata', 'arrival.quick();');
 replace("if(file&&!/^image\\/(jpeg|png|webp|avif|bmp)$/.test(file.type)){toast('请选择 JPG、PNG、WebP、AVIF 或 BMP 图片');return}","if(file&&!/^image\\/(jpeg|png|webp|avif|bmp|gif)$/.test(file.type)){toast('请选择常见的图片格式，如 JPG 或 PNG');return}");
-replace('custom=!restore;matched=info;', 'custom=!restore;matched=info;arrival.remember(file,source);\n  if(arrival.visible())arrival.leave();');
+replace('custom=!restore;matched=info;', 'custom=!restore;matched=info;$("#handleInput").value="";\n  if(arrival.visible())arrival.leave();');
 replace("if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')","if(file&&min(face.naturalWidth,face.naturalHeight)<320)toast('分辨率较低，可换原图');\n  else if(source==='备用头像')toast('未取得大图，已用备用尺寸');\n  else if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')");
 replace('const url=URL.createObjectURL(blob),a=document.createElement(\'a\');',[
  'if(typeof $("#result").showModal==="function"){',

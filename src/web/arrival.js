@@ -1,8 +1,7 @@
 const arrival=(()=>{
  const root='https://dazezhang.com/santa/';
  const picker=$('#platform'),form=$('#findAvatar'),field=$('#handleInput'),submit=$('#lookup'),notice=$('#arrivalStatus');
- const direct=$('#direct'),pin=$('#pinAvatar');
- let pinned=false,sourceKey='',restoring=false;
+ const direct=$('#direct');
  let request=null,pending=0;
  const visible=()=>body.classList.contains('arriving');
  function say(message='',info=false){
@@ -166,32 +165,8 @@ const arrival=(()=>{
    say('链接已复制',true)
   }catch{window.prompt(tr('link'),url)}
  };
- let resultURL='',shareFile=null,originalFile=null,originName='';
+ let resultURL='',shareFile=null;
  const result=$('#result'),send=$('#nativeShare');
- function remember(file,source){
-  originalFile=file;originName=source;sourceKey=file?picker.value:'';
-  pinned=restoring;
-  field.value=''
- }
- function describe(){
-  quick();
-  const available=!!(avatar&&custom&&originalFile);
-  const connected=sourceKey&&[' 头像',' 选图'].some(suffix=>originName===platforms[sourceKey]?.name+suffix);
-  pin.hidden=!(available&&sourceKey&&originName!=='截图'&&!connected&&min(face.naturalWidth,face.naturalHeight)>=200&&originalFile.size<=16*1024*1024);
-  pin.setAttribute('aria-pressed',pinned);localize();
- }
- pin.onclick=async()=>{
-  if(pin.hidden||pin.disabled)return;
-  const key=sourceKey,photo=originalFile,save=!pinned;
-  pin.disabled=true;
-  try{
-   await avatarStore(save?'save':'forget',key,save?{file:photo.slice(0,photo.size,photo.type),expires:Date.now()+7*86400000}:undefined);
-   if(photo!==originalFile)return;
-   pinned=save;pin.setAttribute('aria-pressed',pinned);localize();
-   toast(save?'已在本机记住 7 天':'已清除本机记录')
-  }catch{toast('浏览器未允许本地存储')}
-  finally{pin.disabled=false}
- };
  async function showResult(blob,name){
   const file=new File([blob],name,{type:blob.type});
   const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
@@ -220,21 +195,6 @@ const arrival=(()=>{
   $('#resultImg').removeAttribute('src');$('#fileDownload').removeAttribute('href');
   const old=resultURL;setTimeout(()=>URL.revokeObjectURL(old),60000);resultURL='';shareFile=null
  };
- async function offerLocal(key){
-  const stamp=pending;
-  try{
-   const saved=await avatarStore('read',key);
-   if(!saved?.file||!await usableAvatar(saved.file)||stamp!==pending||picker.value!==key||!visible())return;
-   const button=document.createElement('button');
-   button.type='button';button.innerHTML=icon('clock');labelControl(button,tr('pinAvatar'));
-   button.onclick=async()=>{
-    if(picker.value!==key||!visible()||saved.expires<=Date.now())return;
-    restoring=true;
-    try{await useFile(saved.file,false,'本机记忆')}finally{restoring=false}
-   };
-   notice.append(' ',button)
-  }catch{}
- }
  async function initialize(selected=false){
   if(!selected&&!discordEntry&&!telegramEntry){
    if(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)await draft.restore();
@@ -281,15 +241,14 @@ const arrival=(()=>{
     const off={xhs:'小红书普通链接不提供当前账号的头像。',telegram:'Telegram 自动取头像尚未开通，可试查公开头像。'};
     const messages={cancel:'已取消 '+name+' 授权。',expired:'本次授权已失效。',missing:name+' 没有返回可用的头像。',small:name+' 返回的头像太小，请选清晰原图。',inactive:off[key]||'本站尚未开通 '+name+' 授权。',embedded:'请在浏览器中打开此页。',limit:'请求过于频繁，请稍后再试。'};
     say(messages[error.message]||'暂时无法获取 '+name+' 头像。');
-    if(error.message==='inactive'&&!socialFlow.callback&&!socialFlow.native)offerLocal(key);
     if(!['inactive','missing','small','embedded','limit'].includes(error.message)&&!socialFlow.native){
      const a=document.createElement('a');a.href='?connect='+key;a.innerHTML=icon('reset');labelControl(a,tr('retry'));notice.append(' ',a)
     }
    }
   }finally{
-   if(!opening){restoring=false;body.classList.remove('looking');layout()}
+   if(!opening){body.classList.remove('looking');layout()}
   }
  }
  if(!authChannel.forwarding)queueMicrotask(initialize);
- return {enter,leave,visible,stop,say,fromClipboard,showResult,remember,describe}
+ return {enter,leave,visible,stop,say,fromClipboard,showResult,quick}
 })();

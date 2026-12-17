@@ -54,10 +54,10 @@ async page=>{
     await tab.waitForURL(root+'**',{waitUntil:'commit',timeout:5000})
    }
    await tab.waitForFunction(()=>typeof arrival==='object'&&document.body&&!document.body.classList.contains('looking')&&view?.hit instanceof Function,undefined,{timeout:11000});
-   const info=await tab.evaluate(()=>({custom,editing:!arrival.visible()&&!!document.querySelector('.dock').offsetWidth,raw:!document.querySelector('#rawDownload').hidden,pin:document.querySelector('#pinAvatar').hidden,dim:document.querySelector('#dimensions').textContent,photo:face.naturalWidth,notice:document.querySelector('#arrivalStatus').textContent,key:document.querySelector('#platform').value}));
+   const info=await tab.evaluate(()=>({custom,editing:!arrival.visible()&&!!document.querySelector('.dock').offsetWidth,raw:!document.querySelector('#rawDownload').hidden,pin:!!document.querySelector('#pinAvatar'),dim:document.querySelector('#dimensions').textContent,photo:face.naturalWidth,notice:document.querySelector('#arrivalStatus').textContent,key:document.querySelector('#platform').value}));
    check(!errors.length&&info.key===p&&!tab.url().includes('code=')&&!tab.url().includes('state=')&&!tab.url().includes('WebAppData')&&!tab.url().includes('xhsTicket'),'safe callback');
    if(m==='ok'||m==='mini'){
-    check(info.custom&&info.editing&&info.raw&&info.pin&&info.photo===495&&info.dim.includes('495×495')&&events.join()===(m==='mini'?'mini':'begin,provider,finish'),'first editor '+JSON.stringify(info))
+    check(info.custom&&info.editing&&info.raw&&!info.pin&&info.photo===495&&info.dim.includes('495×495')&&events.join()===(m==='mini'?'mini':'begin,provider,finish'),'first editor '+JSON.stringify(info))
    }else{
     check(!info.custom&&!info.editing&&info.notice,'must stop '+JSON.stringify(info));
     if(m==='cancel')check(info.notice.includes('取消')&&events.join()==='begin,provider,cancel','cancelled');

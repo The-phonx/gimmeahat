@@ -68,15 +68,18 @@ async page=>{
    await t.locator('#save').tap();
    await t.waitForFunction(()=>document.querySelector('#result[open] #resultImg')?.naturalWidth===1024);
    results.push({preview,...ui,actions,download:png.suggestedFilename(),replaced:true});
-   if(!preview){
+   {
     const social=await ctx.newPage();
     social.setDefaultTimeout(6500);
-    if(local)await social.route(root+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:'dist/web/index.html',contentType:'text/html'}):r.continue());
+    if(local)await social.route(url+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:preview?'dist/test/index.html':'dist/web/index.html',contentType:'text/html'}):r.continue());
     await social.route(root+'discord.php',r=>r.fulfill({status:204}));
-    await social.goto(root+'?connect=discord');
+    await social.goto(url+'?connect=discord');
     await social.waitForFunction(()=>!document.body.classList.contains('looking')&&document.querySelector('#platform').value==='discord'&&!!document.querySelector('#arrivalStatus').title);
     if(await social.locator('.stage').isVisible()||!await social.locator('#album').isVisible())throw Error('Invalid fallback');
-    results.push('Legacy import and Discord unavailable state passed');
+    await social.locator('#upload').setInputFiles('assets/sample.jpg');
+    await social.waitForFunction(()=>custom&&face.naturalWidth===495&&!!view?.sprite);
+    if(await social.locator('#pinAvatar').count()||await social.evaluate(()=>typeof avatarStore!=='undefined'))throw Error('Unexpected avatar memory control or store');
+    results.push('Discord fallback upload passed without avatar memory');
    }
   }finally{await ctx.close()}
  }
