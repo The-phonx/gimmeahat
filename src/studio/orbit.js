@@ -59,17 +59,17 @@ async function orbitRenderer(){
  }`);
  shader(gl.FRAGMENT_SHADER,`
  uniform float part,pile,style,flatness;
- uniform vec3 head;
+ uniform vec4 head;
  in vec3 world;
  in float backArc;
  in vec2 shade;
  out vec4 color;
  void main(){
   if(backArc>.32)discard;
-  if(part!=1.&&head.z>0.){
+  if(part!=1.&&head.w>0.){
    vec2 delta=world.xy-head.xy;
-   float d=head.z*head.z-dot(delta,delta);
-   if(d>0.&&world.z<sqrt(d))discard;
+   float d=head.w*head.w-dot(delta,delta);
+   if(d>0.&&world.z<head.z+sqrt(d))discard;
   }
   float rim=1.-abs(shade.y);
   float t=clamp(shade.x+(1.-style)*.16*rim*rim,0.,1.);
@@ -127,7 +127,7 @@ async function orbitRenderer(){
  program=modelProgram;
  gl.useProgram(program);
  const loc=name=>gl.getUniformLocation(program,name);
- const camera=loc('camera'),part=loc('part'),zoom=loc('zoom'),cuff=loc('cuff');
+ const camera=loc('camera'),part=loc('part'),zoom=loc('zoom'),cuff=loc('cuff'),head=loc('head');
  function sampler(){
   const texture=gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -165,8 +165,6 @@ async function orbitRenderer(){
    for(const i of a)indices.push(i+start);
    return {id,offset,count:a.length}
   });
-  const head=roundHead(q);
-  gl.uniform3f(loc('head'),head.x,head.y,useHead(state)?head.rx:0);
   radius=sqrt(r2)+.04;
   gl.uniform3f(loc('light'),x,y,z);
   gl.uniform1f(loc('pile'),longPile(state));gl.uniform1f(loc('style'),clamp(state.style));
@@ -222,6 +220,8 @@ async function orbitRenderer(){
  }
  function render(item,v){
   const P=project(item),a=item.yaw*rad;
+  const h=wornHead(item,q);
+  gl.uniform4f(head,h.x,h.y,h.z,useHead(item)?h.rx:0);
   gl.enable(gl.DEPTH_TEST);
   const tangent=Math.atan2(.8*sin(a),.922*cos(a));
   gl.uniform4f(cuff,-sin(tangent),cos(tangent),q.fit,useHead(item)&&item.pitch<0?1+q.lift:0);

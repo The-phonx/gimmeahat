@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const code=['model','static','random'].map(name=>fs.readFileSync(__dirname+'/../src/studio/'+name+'.js','utf8')).join('\n');
-const {rasterHat,drawPattern,mesh,roundHead,shape,coverHead}=new Function(code+';return {rasterHat,drawPattern,mesh,roundHead,shape,coverHead}')();
+const {rasterHat,drawPattern,mesh,roundHead,wornHead,shape,coverHead}=new Function(code+';return {rasterHat,drawPattern,mesh,roundHead,wornHead,shape,coverHead}')();
 const cut=drawPattern(0,()=>.5);
 let count=0,minimum=1;
 for(const quick of [true,false])for(const style of [1,2]){
@@ -33,7 +33,7 @@ for(const depth of [-1,0,.5,1]){
 for(const quick of [true,false])for(const style of [1,1.5,2]){
  for(const yaw of [60,65,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,90]){
   const s={style,len:184,band:47,fur:62,pom:104,yaw,pitch:-26,roll:-4,cut};
-  const geometry=mesh(s,quick),head=roundHead(shape(s));
+  const geometry=mesh(s,quick),head=wornHead(s,shape(s));
   const render=virtualHead=>rasterHat({...s,virtualHead},224,290,70,91,116,quick,geometry);
   const {mask,visible}=render(true),reference=render(false).mask;
   assert.ok(reference.includes(3)&&mask.includes(3));
@@ -52,6 +52,29 @@ for(const quick of [true,false])for(const style of [1,1.5,2]){
  }
 }
 console.log('114 tilted views passed');
+
+// Rolling the whole hat must rotate the cutout by the same angle.
+// Compare material silhouettes, allowing for the screen-space wool texture.
+for(const quick of [true,false])for(const style of [0,.5,1,1.5,2]){
+ for(const pitch of [-65,-25,0,40,65]){
+  const s={style,len:100,band:47,fur:62,pom:104,yaw:12,pitch,cut,virtualHead:true};
+  const n=201;
+  const render=roll=>rasterHat({...s,roll},n,n,50,100,100,quick).mask;
+  const base=render(0);
+  for(const roll of [90,180,270]){
+   const mask=render(roll);
+   let diff=0,area=0;
+   for(let k=0;k<base.length;k++){
+    let x=k%n,y=Math.floor(k/n);
+    for(let i=0;i<roll;i+=90)[x,y]=[n-1-y,x];
+    if(base[k])area++;
+    if(!!mask[y*n+x]!==!!base[k])diff++;
+   }
+   assert.ok(area&&diff/area<.035,JSON.stringify({style,pitch,roll,quick,diff,area}));
+  }
+ }
+}
+console.log('150 roll comparisons passed');
 
 for(const style of [0,.5,1,1.5,2])for(const quick of [true,false]){
  const s={style,len:300,band:48,fur:100,pom:100,yaw:35,pitch:-17,roll:0,cut};

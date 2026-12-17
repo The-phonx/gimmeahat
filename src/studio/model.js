@@ -411,14 +411,13 @@ function brushPile(part,W,H,x0,y0,scale,zbuf,mask,rgba,pile){
  }
 }
 
-// A sphere sits below the opening. Keep its projected centre fixed as
-// the hat turns and use its front surface for both preview and export.
+// Local sphere below the opening. Beta's editable guide uses screen coordinates.
 function roundHead(q){
  const r=.922*q.fit;
  return {x:0,y:-.72*r,rx:r,ry:r,rz:r}
 }
 function coverHead(head,mask,zbuf,W,scale,x0,y0){
- const {x,y,rx,ry,rz}=head;
+ const {x,y,z=0,rx,ry,rz}=head;
  const cx=x0+x*scale,cy=y0-y*scale;
  const left=max(0,Math.ceil(cx-rx*scale)),right=min(W-1,floor(cx+rx*scale));
  const top=max(0,Math.ceil(cy-ry*scale)),bottom=min(mask.length/W-1,floor(cy+ry*scale));
@@ -428,7 +427,7 @@ function coverHead(head,mask,zbuf,W,scale,x0,y0){
    if(!mask[k]||mask[k]===2)continue;
    if(mask[k]>3)continue; // @beta
    const d=span-((i-cx)/(rx*scale))**2;
-   if(d>0&&zbuf[k]<rz*sqrt(d))mask[k]=0;
+   if(d>0&&zbuf[k]<z+rz*sqrt(d))mask[k]=0;
   }
  }
 }
@@ -480,7 +479,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
  }
  const pile=longPile(s);
  if(useHead(s)){
-  let head=roundHead(shape(s));
+  let head=typeof wornHead==='function'?wornHead(s,shape(s)):roundHead(shape(s));
   if(typeof adjustableHead==='function'&&s.headMode==='manual')head=adjustableHead(s,head); // @beta
   coverHead(head,mask,zbuf,W,scale,x0,y0);
   if(autoTail)mask.depthMask=markRear(s,mask,zbuf,W,scale,x0,y0); // @beta

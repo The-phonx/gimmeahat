@@ -1,3 +1,10 @@
+// The rigid head turns with the brim, including its depth at steep pitch.
+function wornHead(s,q){
+ const head=roundHead(q);
+ const [x,y,z]=project(s)(0,head.y,0);
+ return {...head,x,y,z}
+}
+
 // A continuous outer arc over the crown, a tighter fold inside, and one
 // long sweep to the pom. The cuff and the centre of rotation stay put.
 function longPanel(q,drawn=0){

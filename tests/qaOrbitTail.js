@@ -7,6 +7,28 @@ async page=>{
   if(!orbit)throw Error('WebGL preview unavailable');
   const results=[];
   if(typeof rearForeground!=='undefined'||document.querySelector('#headTab'))throw Error('experimental head in stable');
+  // Roll without uploading a new mesh. The head uniform must follow every frame.
+  for(const style of [0,.5,1,1.5,2]){
+   const st={...initial(),style,len:100,yaw:0,pitch:0,roll:0,ink:1,virtualHead:true,size:60};
+   const frame=framing(st,320,320,true);
+   frame.frames=[frame];orbit.prepare(st,frame);
+   for(const pitch of [-65,-10,0,65]){
+    const read=roll=>{
+     if(!orbit.draw({...st,yaw:12,pitch,roll},320,320))throw Error('GPU preview skipped');
+     const g=bitmap(240,240).getContext('2d');
+     g.drawImage(document.querySelector('.orbit canvas'),0,0,240,240);
+     return g.getImageData(0,0,240,240).data
+    };
+    const a=read(0),b=read(180);
+    let area=0,diff=0;
+    for(let k=3;k<a.length;k+=4){
+     if(a[k]>127)area++;
+     if((a[k]>127)!==(b[a.length+2-k]>127))diff++;
+    }
+    if(!area||diff>area*.035)throw Error(JSON.stringify({style,pitch,area,diff}))
+   }
+   orbit.end()
+  }
   for(const style of [0,.5,1,1.5,2])for(const virtualHead of [true,false]){
    const st={...effective(),virtualHead,style,len:300,band:48,fur:100,pom:100,yaw:0,pitch:-15,roll:0,mirror:-1,x:.5,y:.19,size:57,patina:0};
    const frame=framing(st,240,240,true);
