@@ -1,5 +1,6 @@
 const arrival=(()=>{
  const root='https://dazezhang.com/santa/';
+ $('#resolving').textContent=tr('preparingPhoto');
  const picker=$('#platform'),form=$('#findAvatar'),field=$('#handleInput'),submit=$('#lookup'),notice=$('#arrivalStatus');
  const direct=$('#direct');
  let request=null,pending=0;
@@ -12,7 +13,10 @@ const arrival=(()=>{
   else notice.textContent=notice.title;
   notice.setAttribute('aria-label',notice.title);
   const link=notice.querySelector('a');
-  if(link)labelControl(link,tr(link.target?'album':'retry'))
+  if(link){
+   labelControl(link,tr(link.target?'album':'retry'));
+   if(!link.target)link.textContent=tr('retry')
+  }
  }
  $('#language').addEventListener('change',()=>{if(statusText)translateStatus()});
  function say(message='',info=false,key=info?'success':picker.value?'connectError':'invalid'){
@@ -139,7 +143,7 @@ const arrival=(()=>{
  $('#screenshot').onclick=()=>$('#screenFile').click();
  $('#screenFile').onchange=e=>{openCrop(e.target.files[0]);e.target.value=''};
  function fromClipboard(file){
-  if(!file||$('dialog[open]'))return;
+  if(!file||$('dialog[open]')||body.classList.contains('looking'))return;
   if(!visible()||!file.type.startsWith('image/')){useFile(file);return}
   const url=URL.createObjectURL(file),img=new Image(),attempt=++seq;
   stop();img.src=url;
@@ -203,14 +207,20 @@ const arrival=(()=>{
   resultURL=URL.createObjectURL(blob);
   $('#outputTitle').textContent=tr(name==='完整试戴.png'?'full':name==='圣诞头像.png'?'save':'saveHat');
   $('#resultImg').src=resultURL;$('#fileDownload').href=resultURL;$('#fileDownload').download=name;
-  $('#saveHelp').textContent=mobile||matchMedia('(pointer:coarse)').matches?tr('saveHelp'):'';
-  shareFile=file;
+  $('#saveHelp').dataset.hint=$('#saveHelp').textContent=mobile||matchMedia('(pointer:coarse)').matches?tr('saveHelp'):'';
+  shareFile=file;send.disabled=false;
   send.hidden=!canShare;
   result.showModal()
  }
  send.onclick=async()=>{
-  try{await navigator.share({files:[shareFile]})}
-  catch(e){if(e.name!=='AbortError')$('#saveHelp').textContent=tr('error')}
+  const file=shareFile;
+  if(!file||send.disabled)return;
+  send.disabled=true;
+  const help=$('#saveHelp');
+  help.textContent=help.dataset.hint;
+  try{await navigator.share({files:[file]})}
+  catch(e){if(file===shareFile&&e.name!=='AbortError')help.textContent=tr('shareFailed')}
+  finally{if(file===shareFile)send.disabled=false}
  };
  $('#closeResult').onclick=()=>result.close();
  function clearResult(){
@@ -226,7 +236,7 @@ const arrival=(()=>{
  async function initialize(selected=false){
   if(!selected&&authChannel.invalidReturn){
    body.classList.remove('looking');
-   notice.textContent=tr('expiredReturn');
+   say(translations.expiredReturn[0],false,'expiredReturn');
    return
   }
   if(!selected&&!discordEntry&&!telegramEntry){
@@ -241,7 +251,7 @@ const arrival=(()=>{
   let image,source,opening=false;
   try{
    if(key==='discord'){
-    $('#resolving').textContent=discordFlow.callback?'正在获取 Discord 头像…':'正在连接 Discord…';
+    $('#resolving').textContent=tr(discordFlow.callback?'fetchingDiscord':'connectingDiscord');
     const result=await discordFlow.get();
     if(result?.redirect){opening=true;return}
     if(result?.blob){image=result.blob;source='Discord 头像'}
@@ -262,10 +272,11 @@ const arrival=(()=>{
   }catch(error){
    if(key==='discord'){
     enter();
-    const messages={cancel:'已取消 Discord 授权。',expired:'本次授权已失效。',missing:'这个 Discord 账号没有自定义头像。',small:'Discord 头像尺寸太小，请选择原图。',inactive:'Discord 应用尚未开通，暂时无法读取当前账号。',embedded:'请在浏览器中打开此页。'};
-    say(messages[error.message]||'暂时无法获取 Discord 头像。');
+    const reason={cancel:'discordCancel',expired:'discordExpired',missing:'discordMissing',small:'discordSmall',inactive:'discordInactive',embedded:'discordEmbedded'}[error.message]||'connectError';
+    $('#askTitle').after(notice);
+    say(translations[reason][0],false,reason);
     if(!['inactive','small','missing','embedded'].includes(error.message)){
-     const a=document.createElement('a');a.href='?connect=discord';a.innerHTML=icon('reset');labelControl(a,tr('retry'));notice.append(' ',a)
+     const a=document.createElement('a');a.href='?connect=discord';a.textContent=tr('retry');labelControl(a,tr('retry'));notice.append(' ',a)
     }
    }
    else {
@@ -275,7 +286,7 @@ const arrival=(()=>{
     const messages={cancel:'已取消 '+name+' 授权。',expired:'本次授权已失效。',missing:name+' 没有返回可用的头像。',small:name+' 返回的头像太小，请选清晰原图。',inactive:off[key]||'本站尚未开通 '+name+' 授权。',embedded:'请在浏览器中打开此页。',limit:'请求过于频繁，请稍后再试。'};
     say(messages[error.message]||'暂时无法获取 '+name+' 头像。');
     if(!['inactive','missing','small','embedded','limit'].includes(error.message)&&!socialFlow.native){
-     const a=document.createElement('a');a.href='?connect='+key;a.innerHTML=icon('reset');labelControl(a,tr('retry'));notice.append(' ',a)
+     const a=document.createElement('a');a.href='?connect='+key;a.textContent=tr('retry');labelControl(a,tr('retry'));notice.append(' ',a)
     }
    }
   }finally{

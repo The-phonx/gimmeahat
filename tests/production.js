@@ -72,7 +72,16 @@ async page=>{
     const social=await ctx.newPage();
     social.setDefaultTimeout(6500);
     if(local)await social.route(url+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:preview?'dist/test/index.html':'dist/web/index.html',contentType:'text/html'}):r.continue());
-    await social.route(root+'discord.php',r=>r.fulfill({status:204}));
+    let status=403;
+    await social.route(root+'discord.php',r=>r.fulfill({status}));
+    await social.goto(url+'?connect=discord');
+    const retry=social.locator('#arrivalStatus a');
+    await retry.waitFor();
+    for(const [lang,label] of [['en','Reconnect'],['ja','再認証'],['zh','重新授权']]){
+     await social.selectOption('#language',lang);
+     if(await retry.innerText()!==label||await retry.getAttribute('href')!=='?connect=discord')throw Error('Incorrect Discord retry action');
+    }
+    status=204;
     await social.goto(url+'?connect=discord');
     await social.waitForFunction(()=>!document.body.classList.contains('looking')&&document.querySelector('#platform').value==='discord'&&!!document.querySelector('#arrivalStatus').title);
     if(await social.locator('.stage').isVisible()||!await social.locator('#album').isVisible())throw Error('Invalid fallback');

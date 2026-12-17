@@ -32,11 +32,18 @@ async page=>{
    const before=await tab.evaluate(()=>shares.length);
    await tab.locator('#nativeShare').tap();
    await tab.waitForFunction(n=>shares.length===n+1,before);
+   await tab.waitForFunction(()=>!document.querySelector('#nativeShare').disabled);
+   if(!await tab.evaluate(failure=>document.querySelector('#saveHelp').textContent===tr(failure==='NotAllowedError'?'shareFailed':'saveHelp'),failure))throw Error('Incorrect share feedback');
    if(!await tab.locator('#result').isVisible())throw Error('Lost preview after share');
    await tab.locator('#closeResult').tap()
   }
   const calls=await tab.evaluate(()=>window.shares);
   if(calls.length!==3||calls.some(([active,w,h])=>!active||w!==495||h!==495))throw Error(JSON.stringify(calls));
+  await tab.setViewportSize({width:844,height:390});
+  await tab.locator('#save').tap();
+  await tab.waitForFunction(()=>document.querySelector('#resultImg').naturalWidth===495);
+  const image=await tab.locator('#resultImg').boundingBox(),share=await tab.locator('#nativeShare').boundingBox();
+  if(image.height<250||image.x+image.width>share.x||share.y+share.height>390)throw Error('Landscape preview or actions clipped');
   return calls
  }finally{await ctx.close()}
 }

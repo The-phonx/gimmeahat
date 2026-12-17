@@ -172,7 +172,7 @@ for(const [key,lo,hi,group='details'] of rangeDefs){
 }
 function choice(parent,label,fn){
  const btn=document.createElement('button');
- btn.className='choice';btn.innerHTML='<canvas aria-hidden="true" width="232" height="162"></canvas>';btn.setAttribute('aria-label',label);
+ btn.className='choice';btn.setAttribute('aria-busy','true');btn.innerHTML='<canvas aria-hidden="true" width="232" height="162"></canvas>';btn.setAttribute('aria-label',label);
  btn.onclick=fn;$(parent).append(btn);return btn
 }
 async function thumbnail(canvas,state,current=always){
@@ -211,7 +211,8 @@ function renderThumbs(){
  lastThumbKey=key;
  const base={...original,circumference:s.circumference,ink:matched.ink};
  const items=hats.map(({btn,shapeValues})=>({btn,state:{...base,...shapeValues,style:s.style}}));
- looks.forEach((btn,style)=>items.unshift({btn,state:{...base,...finishParams,style,len:s.len,band:s.band,pom:s.pom,fur:s.fur,mirror:s.mirror,cut:s.cut}}));
+ looks.forEach((btn,style)=>items.push({btn,state:{...base,...finishParams,style,len:s.len,band:s.band,pom:s.pom,fur:s.fur,mirror:s.mirror,cut:s.cut}}));
+ items.sort((a,b)=>Number(b.btn.getAttribute('aria-pressed')==='true')-Number(a.btn.getAttribute('aria-pressed')==='true'));
  const t=++thumbId;
  const current=()=>t===thumbId&&panel==='library';
  async function draw(){
@@ -220,6 +221,7 @@ function renderThumbs(){
    const {btn,state}=items.shift();
    try{await thumbnail(btn.querySelector('canvas'),state,current)}
    catch{lastThumbKey=''}
+   finally{if(current())btn.setAttribute('aria-busy','false')}
   }
   if(current()&&items.length)requestAnimationFrame(draw)
  }
@@ -230,6 +232,7 @@ const handle=$('#handle'),turn=$('#turn');
 const parameterHelp=$('#parameterHelp');
 function describeParameter(event){
  const target=event.target.closest('input,button,label');
+ if(!target&&event.type==='pointerover')return;
  const key=target?.htmlFor||target?.id;
  const fallback=key==='lightTab'||(key!=='shapeTab'&&!$('#lighting').hidden)?'lightingHelp':'settingsHelp';
  const text=translations[key+'Help']?key+'Help':fallback;
@@ -257,6 +260,7 @@ function show(next){
  clearTimeout(notice);$('#toast').hidden=true;
  const node=$('#'+next);
  node.classList.remove('arrive');void node.offsetWidth;node.classList.add('arrive');
+ if(next==='parameters')describeParameter({target:$('#parameterTabs [aria-selected=true]')});
  explain();renderThumbs();draft.save()
 }
 $('#adjust').onclick=()=>show(panel==='parameters'?'library':'parameters');
@@ -322,6 +326,7 @@ function controls(){
  $('#rerollFur').disabled=s.fur===0;
  syncHeadPanel(view); // @beta
  $('#match').hidden=!avatar;
+ $('#match').disabled=matched.level==null;
  $('#match').setAttribute('aria-checked',avatar&&s.auto&&matched.level!==null);
  for(let {el,out,key} of ranges){
   const v=Math.round(st[key]??original[key]),unit=key==='lightAngle'?'°':'%';
@@ -661,7 +666,10 @@ compare.oncontextmenu=e=>e.preventDefault();
 compare.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();peek(true)}};
 compare.onkeyup=e=>{if(e.key===' '||e.key==='Enter')peek(false)};
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){if(panel==='parameters')show('library');else if(!avatar)mode(true);else show('library')}
+ if(e.key==='Escape'){
+  if(panel==='parameters'){show('library');$('#adjust').focus({preventScroll:true})}
+  else if(!avatar)mode(true)
+ }
  if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();travel(e.key.toLowerCase()==='y'||e.shiftKey)}
 });
 let objectURL=null,seq=0;

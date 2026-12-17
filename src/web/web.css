@@ -45,6 +45,8 @@
 #arrivalStatus:empty{display:none}
 #arrivalStatus:not(:empty){margin-top:12px}
 #arrivalStatus.info{color:#414347}
+#askTitle+#arrivalStatus:not(:empty){display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;margin:0 0 12px;color:#515457}
+#askTitle+#arrivalStatus a{color:#3946c6;font-weight:600}
 dialog{width:min(94vw,460px);border:none;border-radius:20px;padding:18px 22px 22px;max-height:96vh;max-height:96dvh;color:var(--ink);font:inherit;overscroll-behavior:contain}
 dialog::backdrop{background:rgba(23,27,32,.56)}
 .dialoghead button{font-size:14px;min-height:38px;min-width:42px}
@@ -119,7 +121,7 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
 #importImage:focus-visible::before{border-color:#74787e}
 .importOnly #socialImports{
  position:absolute;top:calc(50% + var(--hint-half) + clamp(12px,3dvh,22px));left:50%;transform:translateX(-50%);
- display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(188px,72vw)
+ display:grid;gap:8px;width:min(184px,62vw)
 }
 #socialImports>a{
  display:grid;place-items:center;height:38px;border-radius:9px;color:white;
@@ -151,9 +153,24 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
 #methods #screenshot{flex:1}
 #cropActions #cut{min-width:0;padding-inline:12px}
 #result .entryrow>*{padding-inline:6px}
-.importOnly #arrivalStatus a{pointer-events:auto}
+#arrivalStatus a{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;pointer-events:auto;font-weight:600;text-underline-offset:3px}
+@media(max-height:420px){
+ .importOnly #arrival{--image-width:46px}
+ .importOnly #importImage{padding-bottom:64px;gap:6px}
+ .importOnly #socialImports{top:calc(50% + 18px);gap:6px}
+ .importOnly #arrivalStatus{bottom:calc(50% + 75px);left:18%;width:64%;font-size:12px}
+}
+#saveHelp{text-align:center}
+@media(max-height:500px) and (min-width:600px){
+ #result[open]{width:min(94vw,700px);display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,1fr);gap:14px 22px;align-items:center}
+ #resultImg{grid-area:1/1/4/2;max-height:calc(94dvh - 36px);margin:auto}
+ #result .dialoghead{grid-area:1/2;align-self:start}
+ #result #saveHelp{grid-area:2/2}
+ #result .entryrow{grid-area:3/2;margin:0;align-self:end;flex-direction:column}
+ #result .entryrow>*{width:100%;min-height:44px}
+}
 #link svg,#arrivalStatus svg,#moreSources svg,#useLink svg,#platformTip svg,#pickLabel svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.looking #resolving{font-size:0}
-.looking #resolving:after{content:"";width:24px;height:24px;border:3px solid #ddd;border-top-color:var(--ink);border-radius:50%;animation:wait 1s linear infinite}
+.looking #resolving{font-size:14px;justify-items:center;gap:14px}
+.looking #resolving:before{content:"";width:24px;height:24px;border:3px solid #ddd;border-top-color:var(--ink);border-radius:50%;animation:wait 1s linear infinite}
 @keyframes wait{to{transform:rotate(360deg)}}
 #arrivalStatus:empty,#saveHelp:empty{display:none}
