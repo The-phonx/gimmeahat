@@ -115,8 +115,7 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
 .importOnly #arrival{position:fixed;inset:0;width:auto;margin:0;padding:0;--rim:clamp(12px,3vmin,32px);--image-width:clamp(62px,10vmin,84px);--hint-half:calc(var(--image-width) * 4 / 9 + 18px)}
 .importOnly #importImage{display:flex;flex-direction:column;gap:12px;width:100%;height:100%;border-radius:0;color:#717479;outline-offset:-6px}
 #importImage span{font-size:clamp(15px,2vmin,17px);font-weight:450;line-height:24px;pointer-events:none}
-#importImage svg{width:var(--image-width);color:var(--ink);pointer-events:none}
-.importOnly #drop i{visibility:hidden}
+#importImage svg{width:var(--image-width);pointer-events:none}
 #importImage::before{content:"";position:absolute;inset:var(--rim);border:2px dashed #d6d7d9;border-radius:26px}
 #importImage:focus-visible{outline:none}
 #importImage:focus-visible::before{border-color:#74787e}
