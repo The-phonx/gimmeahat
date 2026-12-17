@@ -53,7 +53,7 @@ readlink test | grep -Eq '^${root}/[a-f0-9]{40}(-[a-f0-9]{64})?$'
 before=$(sha256sum index.html${previewOnly?' test/beta.html':''})
 stage=$(mktemp -d "$base/stage.XXXXXXXX")
 chmod 755 "$stage"
-trap 'rm -f "$stage/index.html" "$stage/beta.html" "$stage/link"; rmdir "$stage" 2>/dev/null || true' EXIT
+trap 'rm -f "$stage/index.html" "$stage/index.html.gz" "$stage/beta.html" "$stage/link"; rmdir "$stage" 2>/dev/null || true' EXIT
 ${files.map(f=>`printf %s '${f.data.toString('base64')}' | base64 -d > "$stage/${f.name}"
 echo "${f.sha}  $stage/${f.name}" | sha256sum -c -`).join('\n')}
 ${previewOnly?`test -f test/beta.html
@@ -68,6 +68,11 @@ if [ ! -e "$dest" ]; then
 fi
 echo "${files[0].sha}  $dest/index.html" | sha256sum -c -
 echo "$beta  $dest/beta.html" | sha256sum -c -
+# Precompress once per release, including retries of an existing release.
+gzip -9nc "$dest/index.html" > "$stage/index.html.gz"
+test "$(gzip -dc "$stage/index.html.gz" | sha256sum | cut -d' ' -f1)" = "${files[0].sha}"
+touch -r "$dest/index.html" "$stage/index.html.gz"
+mv -Tf "$stage/index.html.gz" "$dest/index.html.gz"
 ln -s "$dest" "$stage/link"
 mv -Tf "$stage/link" test
 echo "$before" | sha256sum -c -
@@ -78,6 +83,11 @@ readlink test
   const url='https://dazezhang.com/santa/test/'+(f.name==='index.html'?'':f.name);
   const body=run('curl.exe',['-fsS','--retry','2','--max-time','12',url],{timeout:40000});
   if(!body.equals(f.data))throw Error('Public HTML differs: '+url);
+  if(f.name==='index.html'){
+   const compressed=run('curl.exe',['-fsS','--retry','2','--max-time','12','-H','Accept-Encoding: gzip',url],{timeout:40000});
+   if(!require('node:zlib').gunzipSync(compressed).equals(f.data))throw Error('Public gzip differs: '+url);
+   console.log('Preview gzip bytes:',compressed.length);
+  }
   console.log('Verified '+url+' '+commit);
  }
 }

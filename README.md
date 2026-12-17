@@ -63,3 +63,4 @@ node tests/qaCloth.cjs 0
 3. 自动发布只上传常规页 HTML，沿用线上实验页。构建和校验后原子切换目录，再比对 HTTPS 返回的字节。提交成功不代表部署成功。查看终端 Verified 和 output/test-site/publish.log，失败可在网络恢复后重试 node tools/test-site.cjs --preview。单独运行 node tools/test-site.cjs 只在本地从提交重建两页。
 4. 用户要求更新实验版时才运行 node tools/test-site.cjs --publish，让两个测试页对齐到同一次提交。用 playwright-cli run-code --filename tests/test-site.js 检查线上切换、导入、随机、导出、实验头模和草稿。每页的 santa-test-commit 标记实际提交，日常可不同。双页发布使用 test/ 标签，正式版另行手动发布并使用 prod/ 标签。
 5. 服务器版本保存在 /var/www/santa-studio-test/ 下，目录名为常规提交号加连字符和实验页 SHA-256，早期目录只含提交号。回退前先核对两份文件，原子切回 /var/www/dazezhang.com/santa/test 链接后复核两个公网地址和正式首页校验值。
+6. 发布脚本在切换前生成并校验常规页 index.html.gz。主站 HTTPS 的 Nginx 配置仅在 `location = /santa/test/index.html` 内启用 `gzip_static on;` 和 `gzip_vary on;`，直接访问对应 .gz 路径返回 404。旧版本缺少压缩文件时仍可动态压缩。核验预压缩是否生效时，用 `curl.exe -fsS -H "Accept-Encoding: gzip" https://dazezhang.com/santa/test/ -o output/preview.gz` 保存原始响应，比较其 SHA-256 与服务器 index.html.gz。
