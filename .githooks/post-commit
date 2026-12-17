@@ -1,0 +1,7 @@
+#!/bin/sh
+# The commit is already saved. Never publish the working tree or update production.
+test "$(git symbolic-ref -q --short HEAD)" = main || exit 0
+if ! node tools/test-site.cjs --preview; then
+  echo 'Preview was not verified. Commit saved. Retry with node tools/test-site.cjs --preview' >&2
+  exit 1
+fi

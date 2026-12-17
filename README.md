@@ -48,17 +48,18 @@ node tests/qaCloth.cjs 0
 
 [完整原目录](archive/original/) 保留了原 work 与 outputs 的相对路径，包含旧版本、浏览器测试配置、日志和临时文件。仅供本机回溯，不要整包上传。原文件校验记录见 [manifest.json](archive/manifest.json)。日常构建不依赖归档。
 
-正式站没有示例头像。打开时自动恢复本机草稿，没有草稿时直接选图。独立 HTML 保留原始示例头像，网站测试页保留示例小熊。
+三个网页共用 src/web/build.cjs 和 src/studio。没有草稿时直接选图，有草稿时恢复编辑。离线独立 HTML 保留原始示例头像。node build.cjs 还会生成 dist/test/index.html 和 dist/test/beta.html，和正式站目录 dist/web 分开。
 
 ## Git 与手机测试
 
 [常规测试](https://dazezhang.com/santa/test/) · [实验测试](https://dazezhang.com/santa/test/beta.html)
 
-手机打开即进入编辑器。顶部可切换版本。常规版保留固定头型，实验版有自动轮廓、手动头模与物理模拟。两个页面只使用本机照片和示例小熊，独立保存草稿。网址公开可访问，带有禁止索引标记。网站根目录没有 Git 仓库。
+两个测试页可在选图页或编辑器顶部切换，只使用本机照片，草稿互相隔离。正式站保留 Discord 入口。常规版保留固定头型，实验版有自动轮廓、手动头模与物理模拟。测试网址公开可访问，带有禁止索引标记。
 
-项目以 [The-phonx/gimmeahat](https://github.com/The-phonx/gimmeahat) 的 main 为协作基线。初始提交为 3f5311b。各对话共用工作目录，先核对状态，只提交本次修改。推送不会自动部署。正式发布使用 prod/ 开头的 Git 标签，测试发布使用 test/ 开头的标签。正式版回归运行 playwright-cli run-code --filename tests/production.js，比对常规测试页与本地网站构建，覆盖触屏选图、随机、保存、草稿和旧入口。
+项目以 [The-phonx/gimmeahat](https://github.com/The-phonx/gimmeahat) 的 main 为协作基线。各对话共用工作目录，先核对状态，只提交本次修改。GitHub 推送与部署分开。
 
-1. 运行 node build.cjs 并测试改动。提交后运行 node tools/test-site.cjs，可从 HEAD 重建两页到 output/test-site 下以提交号命名的目录。
-2. 有测试发布任务时，总控在干净的 main 上运行 node tools/test-site.cjs --publish。命令使用本机已配置的 PuTTY 会话，只向服务器传送两份静态 HTML，校验后一次切换 test 链接，并比对 HTTPS 响应。不会上传仓库、临时输出或 PHP。
-3. 在新的 Playwright CLI 会话中运行 playwright-cli run-code --filename tests/test-site.js。确认两个页面的 santa-test-commit 元数据与 git rev-parse HEAD 一致，检查切换、导入、随机、导出、实验头模和草稿恢复。验证通过后用 git tag test/加短提交号标记该次测试发布。
-4. 服务器保留已部署的版本，位于 /var/www/santa-studio-test/提交号。需要回退时，先核对目标版本的两份 HTML 校验值，再将 /var/www/dazezhang.com/santa/test 符号链接原子切回该目录。复核两个公网地址和正式首页校验值。
+1. 先运行 node build.cjs 和相关回归。用 playwright-cli run-code --filename tests/production.js 对比本地正式版和常规测试页的入口、控件、换帽、下载和草稿恢复。
+2. 本机仓库已配置 git config --local core.hooksPath .githooks。main 的 post-commit 和 post-merge 会执行 node tools/test-site.cjs --preview，只从 HEAD 构建常规页并公开部署。保存文件、暂存、其他分支和单独推送都不会触发。新克隆需要单独启用钩子并配置本机 PuTTY 会话、Node.js、tar 和 curl.exe。
+3. 自动发布只上传常规页 HTML，沿用线上实验页。构建和校验后原子切换目录，再比对 HTTPS 返回的字节。提交成功不代表部署成功。查看终端 Verified 和 output/test-site/publish.log，失败可在网络恢复后重试 node tools/test-site.cjs --preview。单独运行 node tools/test-site.cjs 只在本地从提交重建两页。
+4. 用户要求更新实验版时才运行 node tools/test-site.cjs --publish，让两个测试页对齐到同一次提交。用 playwright-cli run-code --filename tests/test-site.js 检查线上切换、导入、随机、导出、实验头模和草稿。每页的 santa-test-commit 标记实际提交，日常可不同。双页发布使用 test/ 标签，正式版另行手动发布并使用 prod/ 标签。
+5. 服务器版本保存在 /var/www/santa-studio-test/ 下，目录名为常规提交号加连字符和实验页 SHA-256，早期目录只含提交号。回退前先核对两份文件，原子切回 /var/www/dazezhang.com/santa/test 链接后复核两个公网地址和正式首页校验值。
