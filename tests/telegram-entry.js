@@ -25,7 +25,9 @@ async page=>{
     const tg=t.locator('#telegramImport'),dc=t.locator('#discordImport');
     await tg.waitFor({state:'visible'});
     const a=await dc.boundingBox(),b=await tg.boundingBox();
-    if(!a||!b||a.y!==b.y||a.x+a.width>=b.x||b.x+b.width>t.viewportSize().width||
+    // The picker stacks both services in one column at these viewport heights.
+    if(!a||!b||a.x!==b.x||a.width!==b.width||a.height!==b.height||b.y!==a.y+a.height+8||
+     b.x<0||b.x+b.width>t.viewportSize().width||b.y+b.height>t.viewportSize().height||
      await tg.getAttribute('href')!=='https://t.me/GimmeAHatBot?startapp'||
      await tg.getAttribute('target')!=='_blank')throw Error('Telegram import layout or link');
     await ctx.route('https://t.me/**',r=>r.fulfill({contentType:'text/html',body:'Mock Telegram'}));

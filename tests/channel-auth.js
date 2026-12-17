@@ -3,22 +3,25 @@ async page=>{
  const local=true;
  const root='https://dazezhang.com/santa/',results=[];
  for(const path of ['','test/','test/beta.html']){
-  for(const scenario of ['discord','telegram',...(path==='test/'?['resume','lostTab','historyBlocked','mobileFull','interrupt']:[])]){
-   const mobile=!['discord','telegram'].includes(scenario),provider=mobile?'discord':scenario;
-   const ctx=await page.context().browser().newContext(mobile?{isMobile:true,hasTouch:true,viewport:{width:390,height:844}}:{});
+  for(const scenario of ['discord','telegram',...(path==='test/'?['wechat','wechatCancel','resume','lostTab','historyBlocked','mobileFull','interrupt']:[])]){
+   const wechat=scenario.startsWith('wechat'),mobile=!wechat&&!['discord','telegram'].includes(scenario),provider=wechat?'wechat':mobile?'discord':scenario;
+   const ctx=await page.context().browser().newContext(mobile||wechat?{isMobile:true,hasTouch:true,viewport:{width:390,height:844}}:{});
    try{
     const t=await ctx.newPage(),calls=[],errors=[];
     t.setDefaultTimeout(7500);
     t.on('pageerror',e=>errors.push(e.message));
-    const discord=provider==='discord',state=discord?'sdc-'+'a'.repeat(43):'ssa1telegramz'+'a'.repeat(40);
-    const redirect=discord?root:root+'?via=telegram';
-    const url=new URL(discord?'https://discord.com/oauth2/authorize':'https://oauth.telegram.org/auth');
+    const discord=provider==='discord',state=discord?'sdc-'+'a'.repeat(43):'ssa1'+provider+'z'+'a'.repeat(40);
+    const redirect=discord?root:root+'?via='+provider;
+    const url=new URL(discord?'https://discord.com/oauth2/authorize':wechat?'https://open.weixin.qq.com/connect/oauth2/authorize':'https://oauth.telegram.org/auth');
     url.search=new URLSearchParams({scope:'identify',state,redirect_uri:redirect,response_type:'code',code_challenge_method:'S256'});
+    if(wechat){url.search='appid=wxmock&scope=snsapi_userinfo&response_type=code&redirect_uri='+encodeURIComponent(redirect)+'&state='+state;url.hash='wechat_redirect'}
     await t.route('**/*',r=>{
      const req=r.request(),u=new URL(req.url());
      if(u.origin===url.origin)return r.fulfill({contentType:'text/html',body:'mock authorization'});
      if(req.url()===root+(discord?'discord.php':'social.php')){
       const data=req.postDataJSON();
+      if(wechat&&(data.provider!==provider||(data.action!=='begin'&&data.via!==redirect)))return r.abort();
+      if(wechat&&data.action==='cancel'&&data.state===state){calls.push('cancel');return r.fulfill({status:204})}
       calls.push(data.action);
       if(scenario==='interrupt'&&data.action==='finish')return new Promise(resolve=>t.once('framenavigated',()=>resolve(r.abort().catch(()=>{}))));
       if(data.action==='begin')return r.fulfill({json:{url:url.href}});
@@ -40,6 +43,12 @@ async page=>{
      await t.locator('#discordImport').tap()
     }else await t.goto(root+path+'?connect='+provider);
     await t.waitForURL(url.origin+'/**');
+    if(scenario==='wechatCancel'){
+     await t.goto(redirect+'&code=authdeny&state='+state);
+     await t.locator('body:not(.looking) #importImage').click({trial:true});
+     if(calls.join(',')!=='begin,cancel'||errors.length||t.url()!==root+path+'?from=wechat')throw Error('WeChat cancel failed');
+     results.push([path,scenario,calls]);continue
+    }
     if(scenario==='lostTab')await t.addInitScript(()=>{
      if(location.hash.startsWith('#hat-return?'))sessionStorage.removeItem('santa-auth-return')
     });

@@ -115,8 +115,10 @@ const arrival=(()=>{
  };
  for(const [key,p] of Object.entries(platforms))picker.add(new Option(p.name,key));
  const discordEntry=discordFlow.force||(!authChannel.reload&&!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord');
- const telegramEntry=!discordEntry&&!socialFlow.malformed&&socialFlow.force==='telegram';
- picker.value=discordEntry?'discord':telegramEntry?'telegram':'';
+ // Keep sandbox authorization on the regular preview, with an explicit link.
+ const socialEntry=!discordEntry&&!socialFlow.malformed&&(
+  socialFlow.force==='telegram'||(location.pathname==='/santa/test/'&&socialFlow.force==='wechat'));
+ picker.value=discordEntry?'discord':socialEntry?socialFlow.force:'';
  body.classList.toggle('importOnly',!discordEntry);
  $('#importImage').onclick=()=>$('#upload').click();
  present();picker.onchange=()=>{
@@ -265,7 +267,7 @@ const arrival=(()=>{
    say(translations.expiredReturn[0],false,'expiredReturn');
    return
   }
-  if(!selected&&!discordEntry&&!telegramEntry){
+  if(!selected&&!discordEntry&&!socialEntry){
    if(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)await draft.restore();
    if(resuming)return;
    body.classList.remove('looking');return
