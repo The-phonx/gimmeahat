@@ -192,14 +192,23 @@ const arrival=(()=>{
   }catch{toast('浏览器未允许本地存储')}
   finally{pin.disabled=false}
  };
- function showResult(blob,name){
+ async function showResult(blob,name){
+  const file=new File([blob],name,{type:blob.type});
+  const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
+   (navigator.maxTouchPoints>1&&navigator.platform==='MacIntel');
+  let canShare=false;
+  try{canShare=!!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
+  // The OS owns photo-library access. Keep the same PNG available if the
+  // chooser is dismissed or rendering outlasts transient user activation.
+  if(mobile&&canShare){
+   try{await navigator.share({files:[file]});return}catch{}
+  }
   resultURL=URL.createObjectURL(blob);
   $('#outputTitle').textContent=tr(name==='完整试戴.png'?'full':name==='圣诞头像.png'?'save':'saveHat');
   $('#resultImg').src=resultURL;$('#fileDownload').href=resultURL;$('#fileDownload').download=name;
-  $('#saveHelp').textContent=matchMedia('(pointer:coarse)').matches?tr('saveHelp'):'';
-  shareFile=new File([blob],name,{type:blob.type});
-  send.hidden=true;
-  try{send.hidden=!(navigator.share&&navigator.canShare?.({files:[shareFile]}))}catch{}
+  $('#saveHelp').textContent=mobile||matchMedia('(pointer:coarse)').matches?tr('saveHelp'):'';
+  shareFile=file;
+  send.hidden=!canShare;
   result.showModal()
  }
  send.onclick=async()=>{

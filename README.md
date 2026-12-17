@@ -4,7 +4,7 @@
 
 [正式版](https://dazezhang.com/santa/) · [常规测试](https://dazezhang.com/santa/test/) · [实验版](https://dazezhang.com/santa/test/beta.html) · [头像接入进度](docs/头像接入进度.html)
 
-三个网页共用同一套操作流程。换头像会回到选图页，可以返回继续编辑。电脑和手机点保存先预览，再点「下载图片」保存 PNG，手机也可以长按图片保存。旧链接 ?import 与默认入口行为一致，已有草稿会自动恢复。正式站保留 [Discord 授权入口](https://dazezhang.com/santa/?connect=discord)。实验功能与测试导航仅在测试目录提供。
+三个网页共用同一套操作流程。换头像会回到选图页，可以返回继续编辑。手机点保存优先打开系统分享面板，可选择系统提供的存图操作。取消或无法调用时显示预览，可长按图片或下载 PNG。电脑先预览再下载。旧链接 ?import 与默认入口行为一致，已有草稿会自动恢复。正式站保留 [Discord 授权入口](https://dazezhang.com/santa/?connect=discord)。实验功能与测试导航仅在测试目录提供。
 
 头像接入已暂停。保留 8 个平台的现状和测试记录。整理时实际验证过本人头像自动导入的平台只有 Discord。
 
