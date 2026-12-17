@@ -91,8 +91,6 @@ const arrival=(()=>{
  // Test pages are static and never initiate production authorization.
  const testPage=!!$('#testNav');
  const discordEntry=!testPage&&(discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord'));
- // Stay on the picker until a draft, upload or authorized avatar is ready.
- const directEditor=!discordEntry&&!new URLSearchParams(location.search).has('import');
  picker.value=discordEntry?'discord':'';
  body.classList.toggle('importOnly',!discordEntry);
  $('#importImage').onclick=()=>$('#upload').click();
@@ -108,7 +106,6 @@ const arrival=(()=>{
  back.onclick=()=>{++seq;leave();$('#load').focus({preventScroll:true})};
  $('#load').onclick=()=>{
   if(busy)return;
-  if(directEditor){$('#upload').click();return}
   body.classList.add('importOnly');
   enter();back.hidden=false;labelControl(back,tr('back'));
   $('#importImage').focus({preventScroll:true})
@@ -232,7 +229,7 @@ const arrival=(()=>{
  }
  async function initialize(selected=false){
   if(!selected&&!discordEntry){
-   if(directEditor&&(testPage||(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)))await draft.restore();
+   if(testPage||(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed))await draft.restore();
    body.classList.remove('looking');return
   }
   const key=picker.value,platform=platforms[key];
@@ -286,5 +283,5 @@ const arrival=(()=>{
   }
  }
  queueMicrotask(initialize);
- return {enter,leave,visible,stop,say,fromClipboard,showResult,remember,describe,directEditor}
+ return {enter,leave,visible,stop,say,fromClipboard,showResult,remember,describe}
 })();

@@ -7,4 +7,5 @@
 - 编辑 src 下的源码，运行 node build.cjs 和相关回归。dist、output 与 archive/original 是本机文件。不要把服务器凭据、临时链接、浏览器数据或用户测试头像提交到 Git。
 - 三个网页共用 src/web/build.cjs 与 src/studio，公共交互只改一处。常规测试为 https://dazezhang.com/santa/test/ ，实验为 https://dazezhang.com/santa/test/beta.html 。两者只使用本机照片，正式站单独处理 OAuth。
 - 本机 main 提交或合并会自动公开常规测试页。先本地构建、检查，再按任务提交，勿提交私密信息。核对提交输出中的 Verified 和提交号，或查看 output/test-site/publish.log。失败时重试 node tools/test-site.cjs --preview。不要为更新常规页运行 --publish，它会同时更新实验页。正式版和实验版仅在用户要求时单独发布。详见 README.md。
-- GitHub 私有仓库为 The-phonx/gimmeahat，origin/main 为共享分支。正式站采用常规编辑器，保留 ?import 和 ?connect=discord 入口。推送与部署分开，正式版标签以 prod/ 开头。
+- 三个网页及旧链接 ?import 共用同一流程，手机保存先预览，换头像回到开幕选图页，返回时保留编辑状态。发布前验证 tests/production.js 和 tests/test-site.js 覆盖的交互。
+- GitHub 私有仓库为 The-phonx/gimmeahat，origin/main 为共享分支。正式站采用常规编辑器，保留 ?connect=discord 入口。推送与部署分开，正式版标签以 prod/ 开头。

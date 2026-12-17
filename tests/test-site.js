@@ -23,10 +23,19 @@ async page=>{
    await (await ready).setFiles('assets/sample.jpg');
    await tab.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite);
    await tab.locator('#random').click();
+   await tab.locator('#save').tap();
+   await tab.locator('#result[open] #resultImg').waitFor({state:'visible'});
    const download=tab.waitForEvent('download');
-   await tab.locator('#save').click();
+   await tab.locator('#fileDownload').tap();
    const png=await download;
    if(await png.failure())throw Error('Download failed');
+   await tab.locator('#closeResult').tap();
+   const edited=await tab.evaluate(()=>JSON.stringify(s));
+   await tab.locator('#load').tap();
+   await tab.locator('#importImage').waitFor({state:'visible'});
+   await tab.locator('#backToEdit').tap();
+   await tab.locator('#save').waitFor({state:'visible'});
+   if(edited!==await tab.evaluate(()=>JSON.stringify(s)))throw Error('Return lost edits');
    samples.push({...state,download:png.suggestedFilename()});
    if(beta){
     await tab.locator('#adjust').click();
