@@ -60,10 +60,13 @@ const arrival=(()=>{
   // next time, while a fresh Discord link still starts authorization.
   if(discordEntry){
    const url=new URL(location.href);
+   if(url.hash.startsWith('#hat-return?'))url.hash='';
    for(const key of ['connect','from','utm_source','source','src']){
     if(/^(discord|dc)$/i.test(url.searchParams.get(key)?.trim()))url.searchParams.delete(key)
    }
-   if(url.href!==location.href)window.history.replaceState(window.history.state,'',url.href)
+   if(url.href!==location.href){
+    try{window.history.replaceState(window.history.state,'',url.href)}catch{}
+   }
   }
   stop();say();$('#backToEdit').hidden=true;body.classList.remove('arriving','importOnly');quick();layout();renderThumbs()
  }

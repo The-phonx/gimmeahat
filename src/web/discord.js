@@ -1,12 +1,22 @@
 // Providers have a single registered callback. Bind a test return to the
-// exact state in this tab. Never store the authorization code or avatar.
+// exact state and channel. Never store the authorization code or avatar.
 const authChannel=(()=>{
  const paths=['/santa/test/','/santa/test/beta.html'],key='santa-auth-return';
+ // Mobile browsers may recreate the tab between the callback and the test
+ // page. Keep only the routing ticket for the lifetime of the Discord flow.
+ const backup='__Host-SantaReturn=';
+ function backupTicket(ticket){
+  try{
+   const value=ticket?encodeURIComponent(JSON.stringify(ticket)):'';
+   document.cookie=backup+value+'; Path=/; Secure; SameSite=Lax; Max-Age='+(ticket?600:0)
+  }catch{}
+ }
  function remember(state){
+  const ticket=paths.includes(location.pathname)?{path:location.pathname,state,until:Date.now()+600000}:null;
+  if(state.startsWith('sdc-'))backupTicket(ticket);
   try{
    sessionStorage.removeItem(key);
-   if(paths.includes(location.pathname))
-    sessionStorage.setItem(key,JSON.stringify({path:location.pathname,state,until:Date.now()+600000}))
+   if(ticket)sessionStorage.setItem(key,JSON.stringify(ticket))
   }catch{}
  }
  const testPage=paths.includes(location.pathname);
@@ -25,9 +35,19 @@ const authChannel=(()=>{
   window.addEventListener('hashchange',resume);
   window.addEventListener('pageshow',event=>{if(event.persisted)resume()})
  }
- let forwarding=false,invalidReturn=initialReturn;
+ let forwarding=false,invalidReturn=initialReturn,discordParams=null;
+ let ticket;
+ try{ticket=JSON.parse(sessionStorage.getItem(key))}catch{}
+ if(initialReturn&&!ticket){
+  try{
+   const value=document.cookie.split(/; */).find(v=>v.startsWith(backup));
+   if(value){
+    const saved=JSON.parse(decodeURIComponent(value.slice(backup.length)));
+    if(/^sdc-[A-Za-z0-9_-]{43}$/.test(saved.state))ticket=saved
+   }
+  }catch{}
+ }
  try{
-  const ticket=JSON.parse(sessionStorage.getItem(key));
   if(ticket&&paths.includes(ticket.path)&&ticket.until>Date.now()){
    const entry=location.pathname==='/santa/'||location.pathname==='/santa/index.html';
    const returning=location.pathname===ticket.path&&location.hash.startsWith('#hat-return?');
@@ -38,25 +58,34 @@ const authChannel=(()=>{
      // A fragment keeps the code out of the second HTTP request.
      location.replace(ticket.path+'#hat-return'+query);forwarding=true
     }else{
-     window.history.replaceState(null,'',ticket.path+query);
+     // Consume Discord's fragment directly. History changes are cosmetic
+     // and can throw while the browser is resuming a suspended page.
+     if(ticket.state.startsWith('sdc-')){
+      discordParams=params;
+      backupTicket(null)
+     }else window.history.replaceState(null,'',ticket.path+query);
      invalidReturn=false;
      sessionStorage.removeItem(key)
     }
    }
   }
  }catch{}
- if(invalidReturn){
-  try{window.history.replaceState(null,'',location.pathname)}catch{}
+ function cleanReturn(target){
+  try{window.history.replaceState(null,'',target)}catch{
+   const original=location.href;
+   window.addEventListener('pageshow',()=>{
+    if(location.href===original)try{window.history.replaceState(null,'',target)}catch{}
+   },{once:true})
+  }
  }
- return {remember,forwarding,invalidReturn}
+ if(invalidReturn)cleanReturn(location.pathname);
+ return {remember,forwarding,invalidReturn,discordParams,cleanReturn}
 })();
 const discordFlow=(()=>{
- const params=new URLSearchParams(location.search),state=params.get('state')||'';
+ const params=authChannel.discordParams||new URLSearchParams(location.search),state=params.get('state')||'';
  const callback=state.startsWith('sdc-')||((params.has('code')||params.has('error'))&&params.get('iss')==='https://discord.com');
  const explicit=params.get('connect')==='discord';
- if(callback){
-  try{window.history.replaceState(null,'',location.pathname+'?from=discord')}catch{}
- }
+ if(callback)authChannel.cleanReturn(location.pathname+'?from=discord');
  let consumed=false;
  async function get(){
   if(window!==window.top)throw Error('embedded');

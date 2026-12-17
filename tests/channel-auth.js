@@ -3,8 +3,8 @@ async page=>{
  const local=true;
  const root='https://dazezhang.com/santa/',results=[];
  for(const path of ['','test/','test/beta.html']){
-  for(const scenario of ['discord','telegram',...(path==='test/'?['resume']:[])]){
-   const mobile=scenario==='resume',provider=mobile?'discord':scenario;
+  for(const scenario of ['discord','telegram',...(path==='test/'?['resume','lostTab','historyBlocked']:[])]){
+   const mobile=!['discord','telegram'].includes(scenario),provider=mobile?'discord':scenario;
    const ctx=await page.context().browser().newContext(mobile?{isMobile:true,hasTouch:true,viewport:{width:390,height:844}}:{});
    try{
     const t=await ctx.newPage(),calls=[],errors=[];
@@ -39,6 +39,17 @@ async page=>{
      await t.locator('#discordImport').tap()
     }else await t.goto(root+path+'?connect='+provider);
     await t.waitForURL(url.origin+'/**');
+    if(scenario==='lostTab')await t.addInitScript(()=>{
+     if(location.hash.startsWith('#hat-return?'))sessionStorage.removeItem('santa-auth-return')
+    });
+    if(scenario==='historyBlocked')await t.addInitScript(()=>{
+     if(!location.hash.startsWith('#hat-return?'))return;
+     const replace=window.history.replaceState;
+     window.history.replaceState=function(...args){
+      window.history.replaceState=replace;
+      throw new DOMException('History temporarily unavailable','SecurityError')
+     }
+    });
     if(mobile){
      // The browser resumes the previous document, then delivers only the fragment.
      await t.goto(root+path);
