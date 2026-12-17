@@ -7,17 +7,14 @@ function wornHead(s,q){
 
 // A continuous outer arc over the crown, a tighter fold inside, and one
 // long sweep to the pom. The cuff and the centre of rotation stay put.
-function longPanel(q,drawn=0){
+function longPanel(q){
  const {fit,body,drape}=q;
  const crown={...q,X:q.X-.052*fit,H:q.H+.096,J:q.J-.103*fit,K:q.K+.006,r:q.r+.064};
  const {X,H,J,K,r}=crown;
  const x=q.c+.044, y=q.y-.25, z=q.midZ+.123;
  const tipX=x-.137+(body?.swing??0),tipY=q.py+.235*drape;
- // Clear the head in side view before ink outlines its cut.
- // Move the last control point less than the pom to keep a curved taper.
- const baseZ=q.z+.205;
- const sweep=drawn*max(0,.922*fit+1.05*q.R-baseZ);
- const tipZ=baseZ+sweep;
+ // Ink and head occlusion must never displace the tail or the pom.
+ const tipZ=q.z+.205;
  const D=y-tipY,dz=.39,offset=.148;
  const bow=body?.bow??0;
  // Use the same tangent on both sides of the join. The six coordinates
@@ -26,7 +23,7 @@ function longPanel(q,drawn=0){
  const end=[tipX+.062,tipY,tipX-.062,tipY,.06,tipZ];
  const out=[x+r+.47,y-D*.32,x-r+.61,y-offset-D*.32,r-.08,z+dz];
  const tuck=x-.873+bow;
- const back=[tuck+.197,tipY+D*.31,tuck-.197,tipY+D*.31,.14,baseZ+.186+.28*sweep];
+ const back=[tuck+.197,tipY+D*.31,tuck-.197,tipY+D*.31,.14,tipZ+.186];
  const top=[X,H,J,K,r+.14,.12];
  const over=[mix(X,x+r,.6),H-.026,mix(J,x-r,.26),K+.052,r+.085,.162];
  const handle=[.61,.61,.224,.224,.52,.52];
@@ -75,7 +72,7 @@ function panelFolds(ring,t,strength,cut){
 // during rotation. Keep the pom attached to the authored tip.
 function hatGeometry(s,q,quick,pile){
  const u=clamp((s.len-158)/100),long=u*u*(3-2*u);
- const panel=long?longPanel(q,useHead(s)?clamp(s.style??0):0):null;
+ const panel=long?longPanel(q):null;
  const rows=quick?(long?48:32):(q.drape||long?164:112);
  let {px:x,py:y,z,R,stand,tip}=q;
  if(long)[x,y,z]=[x,y,z].map((p,i)=>mix(p,panel.point[i],long));

@@ -18,9 +18,11 @@ function edit(source,changes){
  }
  return source
 }
+const geometry=read(beta?'physics.js':'static.js');
+if(!beta)require('./check-style.cjs')(geometry+'\n'+model);
 const engine=[
  '/* HAT_WORKER */',
- read(beta?'physics.js':'static.js'),
+ geometry,
  beta?read('beta-head.js'):'',
  model,
  '/* HAT_WORKER */\n'+channelSource('raster-queue.js'),
