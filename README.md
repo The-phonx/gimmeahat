@@ -58,6 +58,16 @@ node tests/qaCloth.cjs 0
 
 项目以 [The-phonx/gimmeahat](https://github.com/The-phonx/gimmeahat) 的 main 为协作基线。各对话共用工作目录，先核对状态，只提交本次修改。GitHub 推送与部署分开。
 
+### 正式发布的完成条件
+
+发布前固定已验证的提交，用该提交的 Git 归档构建正式版。备份旧版，部署并复测公网后，给该提交打本地标签 `git tag prod/<短提交号> <完整提交号>`。即使期间有其他对话提交，也始终使用已部署的提交号。
+
+运行 `node tools/finish-production.cjs prod/<短提交号> --sync`。它从标签重新构建并比对公网首页，按需将该提交和标签一起推送至 GitHub，随后再次核验公网和远端。若远端 main 已领先且包含发布提交，则保留较新的 main。省略 `--sync` 可单独核验。工具不会部署网页或推送其他开发中的提交。
+
+只有公网复测、GitHub main 包含发布提交、远端标签匹配三项都通过，才报告发布完成。任一步失败时，分别说明网站和 GitHub 的实际状态，保留发布提交号继续处理。
+
+### 构建与测试页
+
 1. 先运行 node build.cjs 和相关回归。用 playwright-cli run-code --filename tests/production.js 对比本地正式版和常规测试页的入口、控件、换帽、下载和草稿恢复。用同一命令运行 tests/desktop-preview.js 检查三类导出、tests/channel-auth.js 模拟授权回跳、tests/channel-perf.js 检查三页的加速与预览耗时。
 2. 本机仓库已配置 git config --local core.hooksPath .githooks。main 的 post-commit 和 post-merge 会执行 node tools/test-site.cjs --preview，只从 HEAD 构建常规页并公开部署。保存文件、暂存、其他分支和单独推送都不会触发。新克隆需要单独启用钩子并配置本机 PuTTY 会话、Node.js、tar 和 curl.exe。
 3. 自动发布只上传常规页 HTML，沿用线上实验页。构建和校验后原子切换目录，再比对 HTTPS 返回的字节。提交成功不代表部署成功。查看终端 Verified 和 output/test-site/publish.log，失败可在网络恢复后重试 node tools/test-site.cjs --preview。单独运行 node tools/test-site.cjs 只在本地从提交重建两页。
