@@ -3,7 +3,7 @@ async page=>{
  const local=true;
  const root='https://dazezhang.com/santa/',results=[];
  for(const path of ['','test/','test/beta.html']){
-  for(const scenario of ['discord','telegram',...(path==='test/'?['resume','lostTab','historyBlocked']:[])]){
+  for(const scenario of ['discord','telegram',...(path==='test/'?['resume','lostTab','historyBlocked','mobileFull','interrupt']:[])]){
    const mobile=!['discord','telegram'].includes(scenario),provider=mobile?'discord':scenario;
    const ctx=await page.context().browser().newContext(mobile?{isMobile:true,hasTouch:true,viewport:{width:390,height:844}}:{});
    try{
@@ -20,6 +20,7 @@ async page=>{
      if(req.url()===root+(discord?'discord.php':'social.php')){
       const data=req.postDataJSON();
       calls.push(data.action);
+      if(scenario==='interrupt'&&data.action==='finish')return new Promise(resolve=>t.once('framenavigated',()=>resolve(r.abort().catch(()=>{}))));
       if(data.action==='begin')return r.fulfill({json:{url:url.href}});
       if(data.action==='finish'&&data.state===state&&data.code==='simulated')return r.fulfill({path:'assets/sample.jpg',contentType:'image/jpeg'});
       return r.abort()
@@ -50,14 +51,34 @@ async page=>{
       throw new DOMException('History temporarily unavailable','SecurityError')
      }
     });
-    if(mobile){
+    if(mobile&&scenario!=='mobileFull'){
      // The browser resumes the previous document, then delivers only the fragment.
      await t.goto(root+path);
      await t.waitForFunction(()=>custom&&face.naturalWidth===1024&&view?.sprite);
+     await t.evaluate(scenario=>{
+      window.resumedDocument=true;
+      if(scenario==='lostTab')sessionStorage.removeItem('santa-auth-return');
+      if(scenario==='historyBlocked'){
+       const replace=window.history.replaceState;
+       window.history.replaceState=function(){
+        window.history.replaceState=replace;
+        throw new DOMException('History temporarily unavailable','SecurityError')
+       }
+      }
+     },scenario);
      await t.evaluate(state=>location.hash='hat-return?code=simulated&state='+state+'&iss=https%3A%2F%2Fdiscord.com',state)
     }else await t.goto(redirect+(discord?'?':'&')+'code=simulated&state='+state);
+    if(scenario==='interrupt'){
+     await t.waitForFunction(()=>!location.hash&&document.body.classList.contains('looking'));
+     if(!calls.includes('finish'))await t.waitForRequest(req=>req.url()===root+'discord.php');
+     await t.reload();
+     await t.waitForFunction(()=>custom&&face.naturalWidth===1024&&!arrival.visible());
+     if(t.url()!==root+path||calls.join(',')!=='begin,finish'||errors.length)throw Error('Interrupted import restarted authorization');
+     results.push([path,scenario,calls]);continue
+    }
     await t.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite&&!arrival.visible());
     if(discord){
+     if(mobile&&scenario!=='mobileFull'&&!await t.evaluate(()=>window.resumedDocument))throw Error('Mobile return reloaded the editor');
      if(t.url()!==root+path)throw Error('Discord import URL would restart authorization');
      await t.locator('#addHat').click();
      await t.locator('#removeHat').waitFor({state:'visible'});
@@ -65,11 +86,25 @@ async page=>{
      await t.reload();
      await t.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite&&!arrival.visible());
      if(edited!==await t.evaluate(()=>JSON.stringify(snapshot())))throw Error('Discord draft lost on reload');
+     if(scenario==='resume'){
+      for(const suffix of ['#hat-return?code=simulated&state='+state,'?from=discord']){
+       // Some mobile browsers restore a historical address on manual refresh.
+       await t.evaluate(suffix=>window.history.replaceState(null,'',location.pathname+suffix),suffix);
+       await t.reload();
+       await t.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite&&!arrival.visible());
+       if(t.url()!==root+path||edited!==await t.evaluate(()=>JSON.stringify(snapshot()))||calls.join(',')!=='begin,finish')throw Error('Reload did not use the cached Discord project')
+      }
+     }
      await t.locator('#undo').click();
      await t.locator('#removeHat').waitFor({state:'hidden'});
      if(mobile){
+      const replay=root+path+'#hat-return?code=simulated&state='+state;
+      await t.goto(replay);
+      await t.waitForURL(root+path);
+      if(!await t.evaluate(()=>custom&&face.naturalWidth===495&&!arrival.visible()))throw Error('Replay displaced current editor');
+      await t.goto('about:blank');
       // A consumed ticket must not allow replays or reopen an unrelated draft.
-      await t.goto(root+path+'#hat-return?code=simulated&state='+state);
+      await t.goto(replay);
       await t.locator('#arrivalStatus').waitFor({state:'visible'});
       if(t.url()!==root+path||await t.locator('#face[src]').count())throw Error('Stale return opened the draft')
      }

@@ -114,7 +114,7 @@ const arrival=(()=>{
   if(!form.hidden)field.focus()
  };
  for(const [key,p] of Object.entries(platforms))picker.add(new Option(p.name,key));
- const discordEntry=discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord');
+ const discordEntry=discordFlow.force||(!authChannel.reload&&!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord');
  const telegramEntry=!discordEntry&&!socialFlow.malformed&&socialFlow.force==='telegram';
  picker.value=discordEntry?'discord':telegramEntry?'telegram':'';
  body.classList.toggle('importOnly',!discordEntry);
@@ -233,7 +233,7 @@ const arrival=(()=>{
   if(resultPhoto===face&&document.activeElement===body)returnFocus?.focus({preventScroll:true});
   returnFocus=null;clearResult()
  };
- async function initialize(selected=false){
+ async function initialize(selected=false,resumed=null){
   if(!selected&&authChannel.invalidReturn){
    body.classList.remove('looking');
    say(translations.expiredReturn[0],false,'expiredReturn');
@@ -241,6 +241,7 @@ const arrival=(()=>{
   }
   if(!selected&&!discordEntry&&!telegramEntry){
    if(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)await draft.restore();
+   if(resuming)return;
    body.classList.remove('looking');return
   }
   const key=picker.value,platform=platforms[key];
@@ -251,8 +252,8 @@ const arrival=(()=>{
   let image,source,opening=false;
   try{
    if(key==='discord'){
-    $('#resolving').textContent=tr(discordFlow.callback?'fetchingDiscord':'connectingDiscord');
-    const result=await discordFlow.get();
+    $('#resolving').textContent=tr(resumed||discordFlow.callback?'fetchingDiscord':'connectingDiscord');
+    const result=await discordFlow.get(resumed);
     if(result?.redirect){opening=true;return}
     if(result?.blob){image=result.blob;source='Discord 头像'}
     else throw Error('inactive')
@@ -293,6 +294,22 @@ const arrival=(()=>{
    if(!opening){body.classList.remove('looking');layout()}
   }
  }
+ let resuming=false;
+ authChannel.listen(async params=>{
+  if(!params){
+   if(!custom){body.classList.remove('looking');say(translations.expiredReturn[0],false,'expiredReturn')}
+   return
+  }
+  resuming=true;
+  try{
+   ++seq;stop();endGesture();
+   body.classList.add('arriving','looking');
+   body.classList.remove('importOnly');
+   picker.value='discord';present();
+   if(custom){back.hidden=false;labelControl(back,tr('back'))}
+   await initialize(true,params)
+  }finally{resuming=false}
+ });
  if(!authChannel.forwarding)queueMicrotask(initialize);
  return {enter,leave,visible,stop,say,fromClipboard,showResult,quick}
 })();
