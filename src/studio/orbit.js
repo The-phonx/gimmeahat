@@ -76,15 +76,31 @@ async function orbitRenderer(){
  layout(location=0) in vec3 pos;
  layout(location=1) in vec3 normal;
  layout(location=2) in float base;
+ layout(location=3) in float tip;
  uniform mat3 camera;
  uniform vec3 light;
- uniform float zoom,part;
+ uniform float zoom,part,fibres,seed;
+ out float coverage;
+ out vec2 nap;
  uniform vec4 cuff;
  out float backArc;
  out vec2 shade;
  out vec3 world;
  void main(){
-  vec3 p=pos;backArc=0.;
+  nap=pos.xy+pos.z*vec2(.57,-.38);
+  vec3 p=pos;backArc=0.;coverage=1.;
+  if(fibres>0.){
+   // Three strands per mesh sample. Hash in object space so their roots
+   // stay fixed as the camera turns. Zero-length normals occur at poles.
+   float id=float(gl_InstanceID*3+gl_VertexID/2)+seed;
+   vec3 r=fract(id*vec3(.1031,.11369,.13787));
+   r+=dot(r,r.yzx+19.19);
+   r=fract((r.xxy+r.yzz)*r.zyx);
+   vec3 tangent=cross(normal,r-.5);
+   vec3 comb=vec3(.26*sin(pos.x*21.+pos.z*13.),-.18,.12);
+   p+=.032*tangent+tip*fibres*(normal*(.27+.63*r.z)+tangent*.72+comb);
+   coverage=mix(.49,.012,tip)*min(1.,fibres*19.);
+  }
   if(part==1. && cuff.w>0.){
    // Round the ends of the front arc into the head when seen from below.
    vec2 ring=normalize(pos.xz/vec2(.922,.80));
@@ -107,6 +123,19 @@ async function orbitRenderer(){
  uniform vec4 placement; // @beta
  uniform vec3 depthAxis; // @beta
  uniform bool tail; // @beta
+ in float coverage;
+ in vec2 nap;
+ uniform float fleece,seed;
+ float noiseAt(vec2 p){
+  vec3 r=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+  r+=dot(r,r.yzx+33.33);
+  return fract((r.x+r.y)*r.z)-.5;
+ }
+ float wool(vec2 p){
+  vec2 q=floor(p),f=smoothstep(vec2(0.),vec2(1.),fract(p));
+  return mix(mix(noiseAt(q),noiseAt(q+vec2(1.,0.)),f.x),
+             mix(noiseAt(q+vec2(0.,1.)),noiseAt(q+1.),f.x),f.y);
+ }
  in vec3 world;
  in float backArc;
  in vec2 shade;
@@ -134,11 +163,16 @@ async function orbitRenderer(){
    cel=vec3(188,22,42)+step(.56,t)*vec3(58,18,7)+step(.925,t)*vec3(9,62,44);
    cel=mix(cel,vec3(250,34,38),flatness);
   }else{
+   if(fleece>0.){
+    vec2 uv=nap*vec2(20.,14.)+mod(seed,251.);
+    float lock=wool(uv);
+    t+=fleece*(.135*lock+.095*wool(uv*2.4+lock)+.105*wool(uv*5.1-lock));
+   }
    rgb=mix(vec3(145,141,158)+vec3(118,118,98)*t,vec3(160,161,163)+100.*t,pile);
    cel=vec3(145,141,158)+vec3(118,118,98)*(.57+.22*step(.42,t)+.21*step(.56,t));
    cel=mix(cel,vec3(255),flatness);
   }
-  color=vec4(mix(rgb,cel,style)/255.,1.);
+  color=vec4(mix(rgb,cel,style)/255.,1.)*coverage;
  }`);
  gl.linkProgram(program);
  // A small second pass traces the visible silhouette and red/white borders.
@@ -179,6 +213,7 @@ async function orbitRenderer(){
  program=modelProgram;
  gl.useProgram(program);
  const loc=name=>gl.getUniformLocation(program,name);
+ const fibres=loc('fibres'),seed=loc('seed');
  const camera=loc('camera'),part=loc('part'),zoom=loc('zoom'),cuff=loc('cuff'),head=loc('head');
  function sampler(){
   const texture=gl.createTexture();
@@ -192,17 +227,25 @@ async function orbitRenderer(){
  const edges=sampler();
  const matte=sampler();gl.uniform1i(loc('outline'),1); // @beta
  const tail=loc('tail'),headScale=loc('headScale'),placement=loc('placement'),depthAxis=loc('depthAxis'); // @beta
+ // Each instance shares a mesh vertex and reads three root/tip pairs.
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,1,0,1,0,1]),gl.STATIC_DRAW);
+ gl.vertexAttribPointer(3,1,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
- for(let i=0;i<3;i++){
-  gl.enableVertexAttribArray(i);
-  gl.vertexAttribPointer(i,i===2?1:3,gl.FLOAT,false,28,12*i)
+ function attributes(start,divisor){
+  for(let i=0;i<3;i++){
+   gl.enableVertexAttribArray(i);
+   gl.vertexAttribPointer(i,i===2?1:3,gl.FLOAT,false,28,28*start+12*i);
+   gl.vertexAttribDivisor(i,divisor)
+  }
  }
+ attributes(0,0);
  const root=document.createElement('div');
  root.className='orbit';root.hidden=true;preview.after(root);
  const key=item=>appearance({...item,yaw:0,pitch:0,roll:0}); // @stable
  const key=({swingX,swingZ,...item})=>appearance({...item,yaw:0,pitch:0,roll:0}); // @beta
- let loaded,base,radius,q,groups;
+ let loaded,base,radius,q,groups,lastPose;
  function upload(item,k){
   const state={...item,yaw:0,pitch:0,roll:0}; // @stable
   const state=item; // @beta
@@ -219,11 +262,13 @@ async function orbitRenderer(){
     vertices.push(p.x,p.y,p.z,nx,ny,nz,(p.t||0)-x*nx-y*ny-z*nz)
    }
    for(const i of a)indices.push(i+start);
-   return {id,offset,count:a.length}
+   return {id,offset,count:a.length,start,roots:vs.length}
   });
-  radius=sqrt(r2)+.04; // @stable
+  radius=sqrt(r2)+.04+(state.fur*.0016)*(1-clamp(state.style)); // @stable
   radius=orbitRadius(item); // @beta
   gl.uniform3f(loc('light'),x,y,z);
+  gl.uniform1f(seed,(item.furSeed>>>0)%32749);
+  gl.uniform1f(loc('fleece'),item.fur*.01*(1-clamp(item.style)));
   gl.uniform1f(loc('pile'),longPile(state));gl.uniform1f(loc('style'),clamp(state.style));
   gl.uniform1f(loc('flatness'),clamp(state.style-1));
   gl.uniform1f(zoom,1/radius);
@@ -263,11 +308,17 @@ async function orbitRenderer(){
   render(item,frame);
   base={item,frame,stack,selected,avatar,photo:seq,ink:matched.ink,level:matched.level};
  }
- function draw(item,w,h){
+ function draw(item,w,h,settling=false){
   if(!base||base.stack!==stack||base.selected!==selected||base.avatar!==avatar||
     base.frame.w!==w||base.frame.h!==h||base.ink!==matched.ink||base.level!==matched.level||
     item.patina!==base.item.patina||base.photo!==seq||key(item)!==loaded||gl.isContextLost())return false;
-  if(root.hidden&&['yaw','pitch','roll'].every(k=>item[k]===base.item[k]))return false;
+  // The displayed pose can be newer than the staged GPU mesh. Keep its
+  // finished texture for a pan or zoom even immediately after a turn.
+  if(root.hidden&&view?.b.key===appearance(item))return false;
+  // Pointer-up normally repeats the final move. Keep that frame without
+  // submitting another draw, unless input changed since the last RAF.
+  if(settling&&!root.hidden&&lastPose&&Object.keys(item).every(k=>item[k]===lastPose[k]))return true;
+  lastPose=item;
   // Cloth vertices already contain the camera transform and the current swing.
   upload(item,loaded); // @beta
   const index=avatar?selected:0;
@@ -307,6 +358,23 @@ async function orbitRenderer(){
     gl.drawElements(gl.TRIANGLES,count-split,gl.UNSIGNED_SHORT,offset+split*2);continue // @beta
    } // @beta
    gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,offset)
+  }
+  // Draw the fringe against the completed depth buffer, including the
+  // same head and tail clipping as the underlying trim and pom.
+  const fluff=item.fur*.01*(1-clamp(item.style))*(.72+.28*longPile(item));
+  if(fluff>0){
+   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+   gl.depthMask(false);gl.enableVertexAttribArray(3);
+   for(const {id,start,roots} of groups){
+    if(id!==1&&id!==2)continue;
+    gl.uniform1f(part,id);
+    gl.uniform1i(tail,Number(!!v.foreground&&id===2)); // @beta
+    gl.uniform1f(fibres,fluff*(id===1?min(.155,.094+.21*q.t):min(.126,q.R*.38)));
+    attributes(start,1);
+    gl.drawArraysInstanced(gl.LINES,0,6,roots)
+   }
+   attributes(0,0);gl.uniform1f(fibres,0);
+   gl.disableVertexAttribArray(3);gl.depthMask(true);gl.disable(gl.BLEND)
   }
   if(item.style>1/3){
    gl.disable(gl.DEPTH_TEST);

@@ -397,7 +397,7 @@ function previewScale(w,h){return min(max(2,devicePixelRatio),1540/max(w,h))}
 async function paint(fast,id,state=effective(),interactive=fast){
  const w=holder.clientWidth,h=holder.clientHeight;if(w<1||h<1)return;
  if(interactive&&orbit?.draw(state,w,h))return;
- orbit?.end();
+ if(fast)orbit?.end();
  const mult=fast?min(styleRange.matches(":active")?2:1,740/max(w,h)):previewScale(w,h);
  const items=composition(state,avatar),index=avatar?selected:0;
  const {frames,pad:{l,r,t,d}}=frameScene(items,w,h,avatar);
@@ -439,6 +439,7 @@ async function paint(fast,id,state=effective(),interactive=fast){
  if(panKey&&!v.occluded)v.origin={key:panKey,mirror:state.mirror,w,h,u:v.u,x:v.x,y:v.y,hit:v.hit,sprite:v.sprite};
 
  if(!fast){
+  orbit?.end();
   if(preview.width!==W)preview.width=W;
   if(preview.height!==H)preview.height=H;
   const ctx=preview.getContext('2d');
@@ -463,14 +464,17 @@ async function refresh(fast,id){
    // Start the final pose on the spare worker at release. A save while
    // it runs joins that exact texture instead of waiting behind the view.
    if(avatar&&custom&&holder.classList.contains('orbiting')&&!navigator.connection?.saveData&&navigator.hardwareConcurrency>=4)prepareSave(id,4);
-   await paint(true,id,state,false);
+   // Keep the moving fibres visible until the finished canvas is ready.
+   if(!holder.classList.contains('orbiting')||!orbit?.draw(state,w,h,true))await paint(true,id,state,false);
    // An immediate export gets the worker before the second editor pass.
    if(saving)await saving;
    if(id!==revision)return
   }
  }
- if(!fast&&id===revision)nextTimer=setTimeout(()=>prepareNext(id),custom?(effective().patina||s.len>158?160:320):850);
+ const turning=holder.classList.contains('orbiting');
+ if(!fast&&id===revision&&!turning)nextTimer=setTimeout(()=>prepareNext(id),custom?(effective().patina||s.len>158?160:320):850);
  await paint(fast,id);
+ if(!fast&&id===revision&&turning)nextTimer=setTimeout(()=>prepareNext(id),320);
  if(!fast&&id===revision&&custom&&avatar&&rasterQueue?.available&&!navigator.connection?.saveData){
   prepareTimer=setTimeout(()=>prepareSave(id),350);
  }

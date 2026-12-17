@@ -39,8 +39,10 @@ const content=edit(page,[
  ['[[DATA]]',sample],
  ['[[ENGINE]]',engine],['[[APP]]',app]
 ]);
+// WebGL depth writes are shared. The per-pixel rear mask remains beta-only.
+const checked=content.replaceAll('gl.depthMask(', '');
 for(const key of ['solveDrape','clothContacts','clothSurface','animatePreview','tug(','swingX','swingZ','gimmeahat · Beta','avatarOutline','fitRearTail','rearForeground','avatarMask','depthMask','adjustableHead','headMode']){
- if(content.includes(key)!==beta)throw Error('Incorrect '+channel+' bundle: '+key);
+ if(checked.includes(key)!==beta)throw Error('Incorrect '+channel+' bundle: '+key);
 }
 new Function(content.split('<script>')[1].split('</script>')[0]);
 const out=path.join(__dirname,'../../dist');

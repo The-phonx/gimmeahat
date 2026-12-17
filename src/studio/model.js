@@ -344,7 +344,7 @@ function mesh(s,quick){
  surface(2,quick?40:96,quick?20:56,ball);
  // Only the fine outer hairs need a second pass. Keep the continuous
  // undercoat in the mesh so the silhouette also works while dragging.
- if(F>0&&napWeight&&!quick){
+ if(F>0&&napWeight){
   const coat={illuminate,place:P,furSeed,tuftPhase,twist};
   parts[1].coat={...coat,sample:cuff,span:worn?PI+2*reach:TAU,start:worn?tangent-reach:0,cap,worn,radius:B};
   parts[2].coat={...coat,sample:ball,span:TAU,start:0,radius:R};
@@ -353,14 +353,16 @@ function mesh(s,quick){
 }
 // Fibres have independent roots spread over the whole surface. A smooth
 // comb direction is shared by neighbours. Only a few tips leave the core.
-function brushPile(part,W,H,x0,y0,scale,zbuf,mask,rgba,pile){
+function brushPile(part,W,H,x0,y0,scale,zbuf,mask,rgba,pile,quick=false){
  const {sample,place,start,span,worn,cap,radius}=part.coat,pom=part.id===2;
  const {furSeed,tuftPhase,twist}=part.coat;
  let seed=(88333+part.id)^furSeed;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const count=Math.round(clamp(scale*187,10500,99000)*(pom?.21*(radius/.31)**1.35:1));
+ // The interactive raster samples a prefix of the same seeded fibres.
+ const density=quick?clamp(scale*24,1000,3400):clamp(scale*187,10500,99000);
+ const count=Math.round(density*(pom?.21*(radius/.31)**1.35:1));
  const height=pile*(pom?min(.126,radius*.38):min(.155,.094+.21*radius));
- const opacity=clamp(.27+scale*.00028,.29,.48)*sqrt(pile);
+ const opacity=(quick?.52:clamp(.27+scale*.00028,.29,.48))*sqrt(pile);
  for(let i=0;i<count;i++){
   const a=TAU*rand(),b=pom?Math.asin(2*rand()-1):TAU*rand();
   const u=((a-start+TAU)%TAU)/span,v=pom?b/PI+.5:b/TAU;
@@ -672,10 +674,10 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
    rgba[k+3]=255*alpha;
   }
  }
- if(fleece&&plush){
+ if(fleece&&napWeight){
   for(const part of parts){
    if(!part.coat||part.id===2&&!mask.includes(3))continue;
-   brushPile(part,W,H,x0,y0,scale,zbuf,mask,rgba,fleece*napWeight);
+   brushPile(part,W,H,x0,y0,scale,zbuf,mask,rgba,fleece*napWeight,quick);
   }
  }
  return {rgba,mask,visible,plush,F,pile,napWeight,scale,W,H};
