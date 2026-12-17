@@ -16,7 +16,7 @@ async page=>{
    await t.locator('#importImage').waitFor({state:'visible'});
    await t.keyboard.press('Escape');
    if(await t.locator('#trySample,#face[src]').count()||await t.locator('.stage').isVisible())throw Error('Unexpected example or empty editor');
-   if(await t.locator('#testNav').isVisible()!==preview||!await t.locator('#discordImport').isVisible())throw Error('Unexpected channel entry');
+   if(await t.locator('#testNav,header nav').count()||!await t.locator('#discordImport').isVisible())throw Error('Unexpected channel entry');
    const ready=t.waitForEvent('filechooser');
    await t.locator('#importImage').tap();
    await (await ready).setFiles('assets/sample.jpg');
@@ -28,7 +28,7 @@ async page=>{
     head:!!document.querySelector('#headTab'),worker:rasterQueue.available,
     box:['load','save','holder','random'].map(id=>{const {width,height}=document.getElementById(id).getBoundingClientRect();return [width,height]})
    }));
-   if(!ui.direct||ui.controls!==preview||ui.head||!ui.worker||!ui.fit)throw Error(JSON.stringify(ui));
+   if(!ui.direct||ui.controls||ui.head||!ui.worker||!ui.fit)throw Error(JSON.stringify(ui));
    await t.locator('#adjust').tap();
    const actions=await t.evaluate(()=>Array.from(document.querySelectorAll('button,input,select')).filter(el=>el.getClientRects().length).map(el=>[el.id,el.title,el.innerText]));
    if(!preview&&JSON.stringify(results[0].actions)!==JSON.stringify(actions))throw Error('Editor control mismatch');

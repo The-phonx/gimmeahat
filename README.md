@@ -4,7 +4,7 @@
 
 [正式版](https://dazezhang.com/santa/) · [常规测试](https://dazezhang.com/santa/test/) · [实验版](https://dazezhang.com/santa/test/beta.html) · [头像接入进度](docs/头像接入进度.html)
 
-三个网页共用同一套操作流程。换头像会回到选图页，可以返回继续编辑。手机点保存优先打开系统分享面板，可选择系统提供的存图操作。取消或无法调用时显示预览，可长按图片或下载 PNG。电脑先预览再下载。旧链接 ?import 与默认入口行为一致，已有草稿会自动恢复。正式站保留 [Discord 授权入口](https://dazezhang.com/santa/?connect=discord)。实验功能与测试导航仅在测试目录提供。
+三个网页共用同一套操作流程。换头像会回到选图页，可以返回继续编辑。手机点保存优先打开系统分享面板，可选择系统提供的存图操作。取消或无法调用时显示预览，可长按图片或下载 PNG。电脑先预览再下载。旧链接 ?import 与默认入口行为一致，已有草稿会自动恢复。正式站保留 [Discord 授权入口](https://dazezhang.com/santa/?connect=discord)。实验功能仅在实验版提供。
 
 头像接入已暂停。保留 8 个平台的现状和测试记录。整理时实际验证过本人头像自动导入的平台只有 Discord。
 
@@ -54,7 +54,7 @@ node tests/qaCloth.cjs 0
 
 [常规测试](https://dazezhang.com/santa/test/) · [实验测试](https://dazezhang.com/santa/test/beta.html)
 
-日常开发只发布到常规测试。正式站和实验版保持上次发布，等用户指定再更新。两个测试页可在选图页或编辑器顶部切换，三个页面的草稿互相隔离。头像入口和接口共用，Discord 和 Telegram 授权使用已注册的正式回调。测试页通过同一标签页内的 state 匹配返回发起版本，无法匹配时由正式页处理。常规版保留固定头型，实验版有自动轮廓、手动头模与物理模拟。测试网址公开可访问，带有禁止索引标记。
+日常开发只发布到常规测试。正式站和实验版保持上次发布，等用户指定再更新。两个测试页通过各自的网址直接打开，页面内不显示版本切换，三个页面的草稿互相隔离。头像入口和接口共用，Discord 和 Telegram 授权使用已注册的正式回调。测试页通过同一标签页内的 state 匹配返回发起版本，无法匹配时由正式页处理。常规版保留固定头型，实验版有自动轮廓、手动头模与物理模拟。测试网址公开可访问，带有禁止索引标记。
 
 项目以 [The-phonx/gimmeahat](https://github.com/The-phonx/gimmeahat) 的 main 为协作基线。各对话共用工作目录，先核对状态，只提交本次修改。GitHub 推送与部署分开。
 
@@ -71,6 +71,6 @@ node tests/qaCloth.cjs 0
 1. 先运行 node build.cjs 和相关回归。用 playwright-cli run-code --filename tests/production.js 对比本地正式版和常规测试页的入口、控件、换帽、下载和草稿恢复。用同一命令运行 tests/desktop-preview.js 检查三类导出、tests/channel-auth.js 模拟授权回跳、tests/channel-perf.js 检查三页的加速与预览耗时。
 2. 本机仓库已配置 git config --local core.hooksPath .githooks。main 的 post-commit 和 post-merge 会执行 node tools/test-site.cjs --preview，只从 HEAD 构建常规页并公开部署。保存文件、暂存、其他分支和单独推送都不会触发。新克隆需要单独启用钩子并配置本机 PuTTY 会话、Node.js、tar 和 curl.exe。
 3. `node tools/test-site.cjs --preview` 只构建和发布 Preview，保留线上 Beta。用户明确要求更新 Beta 时才运行 `node tools/test-site.cjs --beta`，保留线上 Preview 和已有的预压缩文件。旧双页命令 `--publish` 已停用。两种命令都可追加 `--local` 仅在本地构建目标页，不带参数时仅在本地构建两页。
-4. 两个目标分别记录提交号。发布脚本只上传目标页，在服务器校验另一页和正式首页未变，再比对目标页 HTTPS 返回的字节。查看终端 Verified 和 output/test-site/publish.log，失败时只重试原目标。用 `sh tests/test-page.sh`（Windows 使用 `wsl.exe --exec sh tests/test-page.sh`）在临时目录验证独立更新、重试和失败保护。用 `playwright-cli run-code --filename tests/test-site.js` 检查线上切换、导入、随机、导出、实验头模和草稿。每页的 santa-test-commit 标记实际提交，日常可不同。正式版另行手动发布并使用 prod/ 标签。
+4. 两个目标分别记录提交号。发布脚本只上传目标页，在服务器校验另一页和正式首页未变，再比对目标页 HTTPS 返回的字节。查看终端 Verified 和 output/test-site/publish.log，失败时只重试原目标。用 `sh tests/test-page.sh`（Windows 使用 `wsl.exe --exec sh tests/test-page.sh`）在临时目录验证独立更新、重试和失败保护。用 `playwright-cli run-code --filename tests/test-site.js` 检查两个独立网址、导入、随机、导出、实验头模和草稿。每页的 santa-test-commit 标记实际提交，日常可不同。正式版另行手动发布并使用 prod/ 标签。
 5. 服务器版本保存在 /var/www/santa-studio-test/ 下，目录名为常规提交号加连字符和实验页 SHA-256，早期目录只含提交号。回退前先核对两份文件，原子切回 /var/www/dazezhang.com/santa/test 链接后复核两个公网地址和正式首页校验值。
 6. 每次发布 Preview 生成并校验 index.html.gz。主站 HTTPS 的 Nginx 配置仅在 `location = /santa/test/index.html` 内启用 `gzip_static on;` 和 `gzip_vary on;`，直接访问对应 .gz 路径返回 404。旧版本缺少压缩文件时仍可动态压缩。核验预压缩是否生效时，用 `curl.exe -fsS -H "Accept-Encoding: gzip" https://dazezhang.com/santa/test/ -o output/preview.gz` 保存原始响应，比较其 SHA-256 与服务器 index.html.gz。

@@ -90,7 +90,6 @@ function localize(){
  labelControl(preview,tr(avatar?'preview':'turn'));
 }
 function setLanguage(lang){
- document.querySelectorAll('#testNav>*').forEach((node,i)=>node.textContent=({zh:['常规','实验'],en:['Preview','Beta'],ja:['通常','実験']})[lang][i]);
  language=lang;document.documentElement.lang=lang==='zh'?'zh-CN':lang;
  $('#language').value=lang;
  for(const key of Object.keys(translations))labelControl($('#'+key),tr(key));

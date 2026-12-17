@@ -49,14 +49,9 @@ replace('const url=URL.createObjectURL(blob),a=document.createElement(\'a\');',[
 replace('function renderThumbs(){','function renderThumbs(){\n if(body.classList.contains("arriving"))return;');
 replace('</script>', ['platforms.js','sources.js','direct.js','discord.js','connect.js','crop.js','arrival.js'].map(read).join('\n')+'\n</script>');
 if(test){
- const tab=(experiment,label)=>experiment===beta?`<span aria-current="page">${label}</span>`:
-  `<a href="${experiment?'./beta.html':'./'}">${label}</a>`;
  replace('<title>gimmeahat'+(beta?' · Beta':'')+'</title>',`<title>gimmeahat · ${channel}</title>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="santa-test-commit" content="${revision}">`);
- replace('<div class="actions">',`<nav id="testNav" aria-label="测试版本" title="${revision.slice(0,10)}">${tab(false,'常规')}${tab(true,'实验')}</nav>
- <div class="actions">`);
- replace('</style>',read('test-nav.css')+'\n</style>');
  replace("'gimmeahat-draft-'+(body.classList.contains('arriving')?'web':document.title)", "'santa-test-draft-"+channel+"'");
  page=page.replaceAll("'hat-language'","'santa-test-language'");
 }
