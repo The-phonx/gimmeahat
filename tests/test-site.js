@@ -4,24 +4,31 @@ async page=>{
  const tab=await ctx.newPage(),errors=[];
  tab.on('pageerror',error=>errors.push(error.message));
  tab.setDefaultTimeout(6500);
- const samples=[];
+ const samples=[],root='https://dazezhang.com/santa/test/';
+ async function checkHeader(picker){
+  if(await tab.locator('#testNav, header nav, header a[href="./beta.html"], header a[href="./"]').count())
+   throw Error('Version switch remains on '+tab.url());
+  if(await tab.locator('header').isVisible()===picker)throw Error('Unexpected header during '+(picker?'import':'editing'));
+ }
  try{
   await tab.setViewportSize({width:390,height:844});
-  await tab.goto('https://dazezhang.com/santa/test/');
   for(const beta of [false,true]){
+   await tab.goto(root+(beta?'beta.html':''));
    await tab.locator('#importImage').waitFor({state:'visible'});
-   if(!await tab.locator('#testNav').isVisible()||await tab.locator('#face[src]').count())throw Error('Unexpected picker');
+   await checkHeader(true);
+   if(await tab.locator('#face[src]').count())throw Error('Unexpected picker');
    const state=await tab.evaluate(()=>({
     revision:document.querySelector('meta[name="santa-test-commit"]').content,
     beta:!!document.querySelector('#headTab'),worker:!!rasterQueue?.available,
     defaultPhoto:!custom,fit:document.documentElement.scrollWidth<=innerWidth,
-    lang:document.documentElement.lang,nav:document.querySelector('#testNav').innerText
+    lang:document.documentElement.lang
    }));
    if(state.beta!==beta||!state.defaultPhoto||!state.fit||!state.revision||!state.worker||!await tab.locator('#discordImport').isVisible())throw Error(JSON.stringify(state));
    const ready=tab.waitForEvent('filechooser');
    await tab.locator('#importImage').tap();
    await (await ready).setFiles('assets/sample.jpg');
    await tab.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite);
+   await checkHeader(false);
    await tab.locator('#random').click();
    await tab.locator('#save').tap();
    await tab.locator('#result[open] #resultImg').waitFor({state:'visible'});
@@ -33,6 +40,7 @@ async page=>{
    const edited=await tab.evaluate(()=>JSON.stringify(s));
    await tab.locator('#load').tap();
    await tab.locator('#importImage').waitFor({state:'visible'});
+   await checkHeader(true);
    await tab.locator('#backToEdit').tap();
    await tab.locator('#save').waitFor({state:'visible'});
    if(edited!==await tab.evaluate(()=>JSON.stringify(s)))throw Error('Return lost edits');
@@ -43,10 +51,10 @@ async page=>{
     await tab.locator('#manualHead').click();
     await tab.locator('#headGuide').waitFor({state:'visible'});
    }
-   await tab.locator('#testNav a').click();
-   await tab.waitForURL('https://dazezhang.com/santa/test/'+(beta?'':'beta.html'));
   }
+  await tab.goto(root);
   await tab.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite);
+  await checkHeader(false);
   if(errors.length)throw Error(errors.join(' | '));
   return samples
  }finally{await ctx.close()}

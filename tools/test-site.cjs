@@ -26,10 +26,10 @@ function build(){
   const beta=channel==='beta';
   run(process.execPath,['src/studio/build.cjs',...(beta?['--beta']:[])],{cwd:snapshot,stdio:'inherit'});
   const html=buildWeb(channel,commit);
-  for(const key of ['importImage','testNav','random','save','adjust','upload'])
+  for(const key of ['importImage','random','save','adjust','upload'])
    if(!html.includes('id="'+key+'"'))throw Error('Missing control '+key);
   if(!html.includes('santa-test-draft-'+channel)||!html.includes('content="'+commit+'"')||
-     /id="face"[^>]*src=|id="trySample"|data:image\/jpeg;base64/.test(html))throw Error('Invalid test entry');
+     /id="testNav"|id="face"[^>]*src=|id="trySample"|data:image\/jpeg;base64/.test(html))throw Error('Invalid test entry');
   const name=beta?'beta.html':'index.html',data=Buffer.from(html);
   fs.writeFileSync(path.join(out,name),data);
   console.log(sha(data),name);files.push({name,data,sha:sha(data)});
