@@ -332,10 +332,11 @@ function positionHandle(){
  if(avatar){
   // The virtual head circle stays independent of roll and hanging fabric.
   const radius=.922*shape(s).fit*min(view.w,view.h)*s.size/222;
-  const halfGap=28,limit=card.clientHeight-edge;
-  const cx=clamp(holder.offsetLeft+s.x*view.w,edge+halfGap,card.clientWidth-edge-halfGap);
-  const cy=holder.offsetTop+s.y*view.h;
-  const row=clamp(cy+radius+17+19,edge,limit);
+  // Center the pair at 7:30, leaving 17px between the nearer button and the circle.
+  const halfGap=28,reach=radius+17+19;
+  const offset=(halfGap+Math.sqrt(2*reach*reach-halfGap*halfGap))/2;
+  const cx=clamp(holder.offsetLeft+s.x*view.w-offset,edge+halfGap,card.clientWidth-edge-halfGap);
+  const row=clamp(holder.offsetTop+s.y*view.h+offset,edge,card.clientHeight-edge);
   handle.style.left=cx-halfGap+'px';turn.style.left=cx+halfGap+'px';
   handle.style.top=turn.style.top=row+'px';
   return
