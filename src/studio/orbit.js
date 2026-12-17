@@ -326,6 +326,21 @@ async function orbitRenderer(){
   if(avatar){v.x=w*item.x;v.y=h*item.y;v.u=min(w,h)*item.size/222}
   v.frames[index]=v;
   const size=2*radius*v.u;
+  // The prepared frame has the hit mask of the previous pose. Read the
+  // displayed layer only on demand, never during ordinary rotation.
+  let mask;
+  v.hit=(px,py)=>{
+   const x=floor((.5+(px-v.x)*item.mirror/size)*canvas.width);
+   const y=canvas.height-1-floor((.5+(py-v.y)/size)*canvas.height);
+   if(x<0||x>=canvas.width||y<0||y>=canvas.height)return 0;
+   if(!mask){
+    // WebGL may discard its drawing buffer after compositing.
+    render(item,v);
+    mask=new Uint8Array(canvas.width*canvas.height*4);
+    gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,mask)
+   }
+   return mask[4*(y*canvas.width+x)+3]>63
+  };
   if(root.hidden){
    holder.classList.add('orbiting');root.hidden=false
   }

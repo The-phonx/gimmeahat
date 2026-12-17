@@ -104,7 +104,13 @@ function nextLayer(indices){
  return indices[current<0?indices.length-1:(current+indices.length-1)%indices.length]
 }
 $('#random').onclick=()=>change(()=>Object.assign(s,rollHat(s)),true);
-$('#reset').onclick=()=>{change(()=>s=initial());toast('已重置')};
+$('#reset').onclick=()=>{
+ const defaults=initial();
+ // The default fold array is recreated for every reset. Equal geometry
+ // is not a new edit, particularly when there is still a redo branch.
+ if(JSON.stringify(s)!==JSON.stringify(defaults))change(()=>s=defaults);
+ toast('已重置')
+};
 $('#virtualHead').onclick=()=>change(()=>s.virtualHead=!s.virtualHead);
 $('#rerollLight').onclick=()=>change(()=>Object.assign(s,randomLight(s)));
 $('#rerollFolds').onclick=()=>change(()=>s.cut=randomFolds(s.cut));
@@ -622,7 +628,8 @@ card.onpointerup=card.onpointercancel=card.onlostpointercapture=release;
 card.oncontextmenu=e=>e.preventDefault();
 card.onwheel=e=>{
  if(!avatar||pointers.size||e.ctrlKey)return;
- e.preventDefault();clearTimeout(wheelTimer);start();resize(s.size*Math.exp(-e.deltaY*.0015));
+ const unit=e.deltaMode===1?16:e.deltaMode===2?card.clientHeight:1;
+ e.preventDefault();clearTimeout(wheelTimer);start();resize(s.size*Math.exp(-e.deltaY*unit*.0015));
  update(true);wheelTimer=setTimeout(()=>{wheelTimer=0;finish()},255)
 };
 turn.onkeydown=handle.onkeydown=preview.onkeydown=e=>{
@@ -670,13 +677,24 @@ async function useFile(file,restore=false,source='本地图片',resume=null){
  if(!file&&!restore)return;
  const id=++seq;
  if(file&&!/^image\/(jpeg|png|webp|avif|bmp)$/.test(file.type)){toast('请选择 JPG、PNG、WebP、AVIF 或 BMP 图片');return}
- const src=restore?sample:URL.createObjectURL(file),img=face.cloneNode();img.src=src;
+ let src=restore?sample:URL.createObjectURL(file);
+ const img=face.cloneNode();img.src=src;
  try{
   await img.decode();
   if(id!==seq){if(file)URL.revokeObjectURL(src);return}
   if(img.naturalWidth*img.naturalHeight>32000000||max(img.naturalWidth,img.naturalHeight)>16384)throw Error();
   const info=await matchImage(img,restore?null:file);
   if(id!==seq){if(file)URL.revokeObjectURL(src);return}
+  // drawImage exports a still. Keep the editor on that same frame.
+  if(file&&info.animated){
+   const still=bitmap(img.naturalWidth,img.naturalHeight);
+   still.getContext('2d').drawImage(img,0,0);
+   const blob=await new Promise(resolve=>still.toBlob(resolve,'image/png'));
+   if(!blob)throw Error();
+   URL.revokeObjectURL(src);src=URL.createObjectURL(blob);img.src=src;
+   await img.decode();
+   if(id!==seq){URL.revokeObjectURL(src);return}
+  }
   const old=objectURL;
   endGesture();
   // Commit the decoded element and its editing state in the same task.

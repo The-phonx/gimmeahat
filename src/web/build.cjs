@@ -42,7 +42,7 @@ replace('custom=!restore;matched=info;', 'custom=!restore;matched=info;$("#handl
 replace("if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')","if(file&&min(face.naturalWidth,face.naturalHeight)<320)toast('分辨率较低，可换原图');\n  else if(source==='备用头像')toast('未取得大图，已用备用尺寸');\n  else if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')");
 replace('const url=URL.createObjectURL(blob),a=document.createElement(\'a\');',[
  'if(typeof $("#result").showModal==="function"){',
- '   await arrival.showResult(blob,full?"完整试戴.png":withFace?"圣诞头像.png":"红白圣诞帽.png");return',
+ '   arrival.showResult(blob,full?"完整试戴.png":withFace?"圣诞头像.png":"红白圣诞帽.png",full?$("#full"):save);return',
  '  }',
  "  const url=URL.createObjectURL(blob),a=document.createElement('a');"
 ].join('\n'));

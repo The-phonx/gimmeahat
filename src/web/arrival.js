@@ -185,22 +185,17 @@ const arrival=(()=>{
    say('链接已复制',true)
   }catch{window.prompt(tr('link'),url)}
  };
- let resultURL='',shareFile=null,resultPhoto=null;
+ let resultURL='',shareFile=null,resultPhoto=null,returnFocus=null;
  const result=$('#result'),send=$('#nativeShare');
- async function showResult(blob,name){
+ function showResult(blob,name,trigger){
   const photo=face;
   const file=new File([blob],name,{type:blob.type});
   const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
    (navigator.maxTouchPoints>1&&navigator.platform==='MacIntel');
   let canShare=false;
   try{canShare=!!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
-  // The OS owns photo-library access. Keep the same PNG available if the
-  // chooser is dismissed or rendering outlasts transient user activation.
-  if(mobile&&canShare){
-   try{await navigator.share({files:[file]});return}catch{}
-  }
-  if(photo!==face)return;
   if(resultURL)clearResult();
+  returnFocus=trigger;
   resultPhoto=photo;
   resultURL=URL.createObjectURL(blob);
   $('#outputTitle').textContent=tr(name==='完整试戴.png'?'full':name==='圣诞头像.png'?'save':'saveHat');
@@ -220,7 +215,11 @@ const arrival=(()=>{
   $('#resultImg').removeAttribute('src');$('#fileDownload').removeAttribute('href');
   const old=resultURL;setTimeout(()=>URL.revokeObjectURL(old),60000);resultURL='';shareFile=null
  }
- result.onclose=()=>{if(!result.open)clearResult()};
+ result.onclose=()=>{
+  if(result.open)return;
+  if(resultPhoto===face&&document.activeElement===body)returnFocus?.focus({preventScroll:true});
+  returnFocus=null;clearResult()
+ };
  async function initialize(selected=false){
   if(!selected&&authChannel.invalidReturn){
    body.classList.remove('looking');

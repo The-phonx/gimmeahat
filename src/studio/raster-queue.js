@@ -2,9 +2,11 @@
 // across the editor, thumbnails and export, keeping interactive requests first.
 const rasterSource=document.currentScript.textContent.split('/* HAT_WORKER */')[1];
 function createRasterQueue(){
- let worker,url,active;
+ let worker,url,active,watchdog;
  const waiting=[];
  function stop(){
+  clearTimeout(watchdog);
+  if(worker)worker.onmessage=worker.onerror=worker.onmessageerror=null;
   worker?.terminate();worker=null;
   if(url)URL.revokeObjectURL(url);
   url=null;
@@ -24,6 +26,9 @@ function createRasterQueue(){
     continue
    }
    active=job;
+   // A suspended or failed worker can disappear without an error event.
+   // Retry the active job through the existing synchronous fallback.
+   watchdog=setTimeout(stop,12000);
    try{worker.postMessage(job.args)}catch{stop()}
    return
   }
@@ -47,6 +52,7 @@ function createRasterQueue(){
    worker.onerror=e=>{e.preventDefault();stop()};
    worker.onmessageerror=stop;
    worker.onmessage=({data})=>{
+    clearTimeout(watchdog);
     const job=active;active=null;
     if(data.rear)data.mask.depthMask=data.rear; // @beta
     job.resolve(data);pump()

@@ -6,7 +6,9 @@ function bitmap(w,h){
 async function jpegPass(rgb,quality){
  const blob=await new Promise(resolve=>rgb.toBlob(resolve,'image/jpeg',quality));
  if(!blob)throw Error('JPEG encoding');
- if(typeof createImageBitmap==='function')return createImageBitmap(blob);
+ if(typeof createImageBitmap==='function'){
+  try{return await createImageBitmap(blob)}catch{ /* Try the image element decoder below. */ }
+ }
  let im=new Image(),url=URL.createObjectURL(blob);
  try{im.src=url;await im.decode();return im}finally{URL.revokeObjectURL(url)}
 }
@@ -75,8 +77,7 @@ function edgeStrength(photo){
  peaks.sort((a,b)=>a-b);
  return clamp((peaks[floor(peaks.length*.34)]-1.14)*.47,0,.72);
 }
-async function estimate(photo,file){
- let bytes=file?new Uint8Array(await file.slice(0,196608).arrayBuffer()):Uint8Array.from(atob(photo.src.split(',')[1]),v=>v.charCodeAt(0));
+function estimate(photo,bytes){
  let j=jpegStrength(bytes),edge=edgeStrength(photo);
  return Math.round(100*min(.86,max(j*.80,edge*.92)+.14*min(j,edge)));
 }
@@ -105,7 +106,25 @@ function strokeScale(photo){
  spans.sort((a,b)=>a-b);
  return clamp(spans[floor(spans.length*.40)]/(unit*.0046),.78,1.65);
 }
+function animatedPhoto(bytes){
+ const header=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ if(header.byteLength<8)return false;
+ const signature=header.getUint32(0);
+ if(signature===0x47494638)return true; // GIF8
+ if(signature===0x52494646)return header.byteLength>=21&&header.getUint32(12)===0x56503858&&!!(header.getUint8(20)&2);
+ if(signature!==0x89504e47)return false;
+ // APNG animation control precedes the first IDAT chunk.
+ for(let i=8;i+8<=header.byteLength;i+=12+header.getUint32(i)){
+  const type=header.getUint32(i+4);
+  if(type===0x6163544c)return true;
+  if(type===0x49444154)break
+ }
+ return false
+}
 async function matchImage(photo,file){
- try{return {level:await estimate(photo,file),ink:strokeScale(photo)}}
+ try{
+  const bytes=file?new Uint8Array(await file.slice(0,196608).arrayBuffer()):Uint8Array.from(atob(photo.src.split(',')[1]),v=>v.charCodeAt(0));
+  return {level:estimate(photo,bytes),ink:strokeScale(photo),animated:animatedPhoto(bytes)}
+ }
  catch{return {level:null,ink:1}}
 }

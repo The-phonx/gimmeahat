@@ -154,7 +154,9 @@ const openCrop=(()=>{
  function fit(x,y,d){
   d=Math.round(clamp(d,min(24,W,H),min(W,H)));
   const left=clamp(Math.round(x-d/2),0,W-d),top=clamp(Math.round(y-d/2),0,H-d);
-  selection={x:left+d/2,y:top+d/2,d,left,top};draw()
+  // Keep the intended centre between resizes. Rounding both coordinates
+  // back into the next edit walks the selection a pixel per odd/even pair.
+  selection={x:clamp(x,d/2,W-d/2),y:clamp(y,d/2,H-d/2),d,left,top};draw()
  }
  function draw(){
   const {left,top,d}=selection;
