@@ -180,7 +180,7 @@ for(const [key,lo,hi,group='details'] of rangeDefs){
 }
 function choice(parent,label,fn){
  const btn=document.createElement('button');
- btn.className='choice';btn.setAttribute('aria-busy','true');btn.innerHTML='<canvas aria-hidden="true" width="232" height="162"></canvas>';btn.setAttribute('aria-label',label);
+ btn.className='choice';btn.innerHTML='<canvas aria-hidden="true" width="232" height="162"></canvas>';btn.setAttribute('aria-label',label);
  btn.onclick=fn;$(parent).append(btn);return btn
 }
 async function thumbnail(canvas,state,current=always){
@@ -267,8 +267,7 @@ function renderThumbs(){
  lastThumbKey=key;
  const base={...original,circumference:s.circumference,ink:matched.ink};
  const items=hats.map(({btn,shapeValues})=>({btn,state:{...base,...shapeValues,style:s.style}}));
- looks.forEach((btn,style)=>items.push({btn,state:{...base,...finishParams,style,len:s.len,band:s.band,pom:s.pom,fur:s.fur,mirror:s.mirror,cut:s.cut}}));
- items.sort((a,b)=>Number(b.btn.getAttribute('aria-pressed')==='true')-Number(a.btn.getAttribute('aria-pressed')==='true'));
+ looks.forEach((btn,style)=>items.unshift({btn,state:{...base,...finishParams,style,len:s.len,band:s.band,pom:s.pom,fur:s.fur,mirror:s.mirror,cut:s.cut}}));
  const t=++thumbId;
  const current=()=>t===thumbId&&panel==='library';
  async function draw(){
@@ -277,7 +276,6 @@ function renderThumbs(){
    const {btn,state}=items.shift();
    try{await thumbnail(btn.querySelector('canvas'),state,current)}
    catch{lastThumbKey=''}
-   finally{if(current())btn.setAttribute('aria-busy','false')}
   }
   if(current()&&items.length)requestAnimationFrame(draw)
  }

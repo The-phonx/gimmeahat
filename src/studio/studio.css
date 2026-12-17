@@ -76,11 +76,6 @@ body{display:flow-root;overflow:clip}
 .choice{position:relative;background:transparent;display:flex;flex-direction:column;gap:4px;padding:9px 6px 10px;font-size:14px;font-weight:500;color:#55575b;border-radius:14px;min-height:0;min-width:0}
 .choice canvas{min-height:0;width:100%;height:0;flex:1;object-fit:contain}
 .choice canvas{transition:transform .18s ease-out}
-#presets .choice[aria-pressed=true],#looks .choice[aria-pressed=true]{background:white;box-shadow:0 1px 4px #15161914,inset 0 0 0 1px #24252826}
-.choice[aria-busy=true]:before{content:"";position:absolute;inset:18% 20%;border-radius:12px;background:#eaeae9}
-.choice:active canvas{transform:scale(.94)}
-#removeHat{color:#bd2935}
-.dock>.bar #removeHat:hover{background:#fbe6e6}
 p{font-size:14px;color:var(--muted);line-height:1.65}
 :is(#details,#lighting){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 26px;align-content:space-around;flex:1}
 #parameters .bar{color:#404247;container-type:inline-size}
@@ -138,9 +133,9 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px #fff,0 0 
  .stage{width:var(--panel);display:flex;flex-direction:column;align-items:center}
  #card{width:var(--side)}
  .tools{height:var(--tool);width:100%}
- .group button{width:40px;height:40px}.group i{width:18px;height:18px}#hint{font-size:12px}
+ .group button{width:34px;height:36px}.group i{width:18px;height:18px}#hint{font-size:12px}
  .dock{gap:10px}
- .dock>.bar{height:40px;font-size:13px}
+ .dock>.bar{height:25px;font-size:13px}
  .bar button{min-height:32px;font-size:13px}
  .page{gap:8px}
  .page>.bar,.page>h2{height:30px}
@@ -158,15 +153,14 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px #fff,0 0 
 }
 @media(max-width:370px){
  h1{font-size:15px}.actions button{font-size:12px;padding:0 10px}
- .group button{width:37px}
+ .group button{width:31px}
  #hint{font-size:11px;line-height:1.2}
 p{font-size:12px}
 }
 @media(max-height:730px) and (max-width:599px){
  :root{--head:52px;--room:198px;--tool:40px;--side:min(var(--panel),max(180px,100svh - 380px))}
  .dock{gap:6px}
- .dock>.bar{height:40px}
- #pages{height:calc(var(--room) + 17px)}
+ .dock>.bar{height:23px}
  .page{gap:4px}.page>.bar,.page>h2{height:26px}h2{font-size:15px}
 
  .choices{gap:5px}
@@ -177,11 +171,11 @@ p{font-size:12px}
 @media(max-height:650px) and (min-width:600px){
  :root{--head:48px;--panel:43vw;--side:min(44vw,max(200px,100svh - 111px));--gap:4vw}
  main{padding:5px 0 10px}.tools{height:44px}.dock{gap:7px}
- .dock>.bar{height:40px;font-size:12px}
+ .dock>.bar{height:26px;font-size:12px}
  .page{gap:6px}.page>.bar,.page>h2{height:26px}#pages{height:clamp(238px,100svh - 140px,338px)}
  .bar button,.choice,p{font-size:12px}h2{font-size:15px}
  .choices{gap:6px}.choice{padding:4px;gap:2px}
- .group button{width:38px}.group i{width:16px}
+ .group button{width:30px}.group i{width:16px}
 
  #hint{font-size:11px}.actions button{font-size:12px;min-height:33px}h1{font-size:16px}
  :is(#details,#lighting){gap:1px 14px}
@@ -210,28 +204,12 @@ p{font-size:12px}
 .actions{gap:clamp(2px,1vw,10px)}
 .actions button,.dock>.bar button{width:40px;height:40px;padding:0;min-height:36px}
 .actions i,.language i,#full i,.bar i{width:21px;height:21px}
-#hatActions{display:flex;align-items:center;gap:6px;margin-left:6px}
+#hatActions{display:flex;align-items:center;gap:4px;margin-left:8px}
 #hatActions button{border-radius:50%}
 #addHat{background:#e62331;color:white}
 #addHat:hover{background:#cc1724}
-.dock>.bar #addHat{width:40px;height:40px}
-.dock>.bar{min-height:40px}
-#library{gap:clamp(6px,1.4svh,14px)}
-#styles{padding-inline:3px}
-#looks{margin-top:2px}
-#looks .choice{border-radius:12px}
-@media(max-width:780px) and (orientation:portrait),(max-width:599px){
- .dock{gap:6px}
- .tools{min-height:40px}
-}
-@media(max-height:730px) and (max-width:599px){
- #library{gap:4px}
- #looks .choice{height:40px}
-}
-@media(max-height:380px) and (min-width:600px){
- #pages{height:max(205px,100svh - 126px)}
- #parameters{overflow-y:auto;justify-content:flex-start}
-}
+.dock>.bar #addHat{width:36px;height:36px}
+.dock>.bar{min-height:36px}
 #parameters{gap:clamp(5px,1.2svh,14px)}
 #parameters .bar button{min-height:32px}
 :is(#details,#lighting) .line{column-gap:4px}
