@@ -19,7 +19,7 @@ header{margin:auto;width:var(--wrap);height:var(--head)}
 main{min-height:calc(100svh - var(--head));display:flex;align-items:center;justify-content:center;gap:var(--gap);padding:14px 0 clamp(20px,6svh,72px)}
 .stage{flex:none;width:var(--side)}
 #card{position:relative;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1}
-.dragging #card{z-index:2;overflow:clip;overflow-clip-margin:100vmax}
+.dragging #card{z-index:2}
 #holder{position:relative;flex:none}
 header,.tools{position:relative;z-index:1}
 body{overflow-x:clip}

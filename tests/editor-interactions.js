@@ -30,6 +30,9 @@ async page=>{
     await tab.mouse.move(x+165,y+185);await tab.mouse.down();
     await tab.mouse.move(x+225,y+195,{steps:9});
     await tab.waitForFunction(()=>!!preview.style.transform);
+    // The hat must extend beyond the photo even without overflow-clip-margin.
+    if(await tab.locator('#card').evaluate(el=>getComputedStyle(el).overflow!=='visible'))
+     throw Error('drag clips the hat at the photo edge');
     await tab.mouse.up();
     await tab.waitForFunction(()=>!preview.style.transform&&Math.abs(view.x-s.x*view.w)<.01);
     const delta=await tab.evaluate(()=>s.x);
