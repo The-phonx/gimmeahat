@@ -4,14 +4,25 @@ const arrival=(()=>{
  const direct=$('#direct');
  let request=null,pending=0;
  const visible=()=>body.classList.contains('arriving');
- function say(message='',info=false){
+ let statusText='',statusKey='';
+ function translateStatus(){
+  notice.title=statusText?(language==='zh'?statusText:tr(statusKey)):'';
+  // Keep the retry link and its listeners when switching languages.
+  if(notice.firstChild?.nodeType===Node.TEXT_NODE)notice.firstChild.nodeValue=notice.title;
+  else notice.textContent=notice.title;
+  notice.setAttribute('aria-label',notice.title);
+  const link=notice.querySelector('a');
+  if(link)labelControl(link,tr(link.target?'album':'retry'))
+ }
+ $('#language').addEventListener('change',()=>{if(statusText)translateStatus()});
+ function say(message='',info=false,key=info?'success':picker.value?'connectError':'invalid'){
   if(!visible()&&message){toast(message);return}
   notice.classList.toggle('info',info);
-  notice.title=message?(language==='zh'?message:tr(info?'success':picker.value?'connectError':'invalid')):'';
-  notice.textContent=notice.title;
-  notice.setAttribute('aria-label',notice.title)
+  statusText=message;statusKey=key;
+  notice.replaceChildren();translateStatus()
  }
  function quick(){
+  if(result.open&&resultPhoto!==face)result.close();
   const key=picker.value,p=platforms[key];
   const on=!!p&&!visible()&&!custom&&avatar;
   direct.hidden=!on;body.classList.toggle('quick',on);
@@ -40,7 +51,7 @@ const arrival=(()=>{
  }
  function enter(){
   if(busy)return;
-  finish();say();stop();body.classList.add('arriving');quick();
+  endGesture();say();stop();body.classList.add('arriving');quick();
   layout()
  }
  function leave(){
@@ -133,7 +144,7 @@ const arrival=(()=>{
    if(attempt!==seq)return;
    if(img.naturalHeight>img.naturalWidth*1.6)openCrop(file);
    else useFile(file)
-  }).catch(()=>{if(attempt===seq)say('图片无法读取，请换一张。')}).finally(()=>URL.revokeObjectURL(url))
+  }).catch(()=>{if(attempt===seq)say('图片无法读取，请换一张。',false,'invalid')}).finally(()=>URL.revokeObjectURL(url))
  }
  form.onsubmit=async event=>{
   event.preventDefault();
@@ -174,9 +185,10 @@ const arrival=(()=>{
    say('链接已复制',true)
   }catch{window.prompt(tr('link'),url)}
  };
- let resultURL='',shareFile=null;
+ let resultURL='',shareFile=null,resultPhoto=null;
  const result=$('#result'),send=$('#nativeShare');
  async function showResult(blob,name){
+  const photo=face;
   const file=new File([blob],name,{type:blob.type});
   const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
    (navigator.maxTouchPoints>1&&navigator.platform==='MacIntel');
@@ -187,6 +199,9 @@ const arrival=(()=>{
   if(mobile&&canShare){
    try{await navigator.share({files:[file]});return}catch{}
   }
+  if(photo!==face)return;
+  if(resultURL)clearResult();
+  resultPhoto=photo;
   resultURL=URL.createObjectURL(blob);
   $('#outputTitle').textContent=tr(name==='完整试戴.png'?'full':name==='圣诞头像.png'?'save':'saveHat');
   $('#resultImg').src=resultURL;$('#fileDownload').href=resultURL;$('#fileDownload').download=name;
@@ -200,10 +215,12 @@ const arrival=(()=>{
   catch(e){if(e.name!=='AbortError')$('#saveHelp').textContent=tr('error')}
  };
  $('#closeResult').onclick=()=>result.close();
- result.onclose=()=>{
+ function clearResult(){
+  resultPhoto=null;
   $('#resultImg').removeAttribute('src');$('#fileDownload').removeAttribute('href');
   const old=resultURL;setTimeout(()=>URL.revokeObjectURL(old),60000);resultURL='';shareFile=null
- };
+ }
+ result.onclose=()=>{if(!result.open)clearResult()};
  async function initialize(selected=false){
   if(!selected&&authChannel.invalidReturn){
    body.classList.remove('looking');

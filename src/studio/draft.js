@@ -82,7 +82,9 @@ function createDraft(){
    await useFile(saved.file,false,'本地图片',saved)
   }catch{ /* A missing or blocked database must not prevent import. */ }
  }
- window.addEventListener('pagehide',()=>write());
- document.addEventListener('visibilitychange',()=>{if(document.hidden)write()});
+ // Commit pending wheel/drag edits before taking the last synchronous snapshot.
+ function flush(){endGesture();write()}
+ window.addEventListener('pagehide',flush);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
  return {start,save,restore}
 }

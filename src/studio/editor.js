@@ -38,7 +38,9 @@ const glyphs={
 };
 function icon(id){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyphs[id]+'"/></svg>'}
 $$('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon));
-const body=document.body,card=$('#card'),holder=$('#holder'),preview=$('#preview'),face=$('#face'),sample=face.src;
+const body=document.body,card=$('#card'),holder=$('#holder'),preview=$('#preview');
+let face=$('#face');
+const sample=face.src;
 let s,avatar=true,custom=false,matched={level:null,ink:1},panel='library',busy=false;
 let history=[],future=[],before=null,notice=0,raf=0,settle=0,revision=0,view=null,thumbId=0,thumbnailTimer;
 function toast(message){
@@ -60,7 +62,7 @@ let stack=[null],selected=0;
 function snapshot(){return {stack,selected,state:{...s}}}
 function selectHat(index){
  if(index===selected)return;
- finish();
+ endGesture();
  stack=stack.slice();stack[selected]={...s};s={...stack[index]};selected=index;stack[index]=null;
  grips.setAttribute('aria-pressed','true');draft.save();update()
 }
@@ -80,9 +82,9 @@ function finish(){
  }
  before=null;track()
 }
-function change(fn,prompt=false){finish();start();fn();finish();update(false,prompt)}
+function change(fn,prompt=false){endGesture();start();fn();finish();update(false,prompt)}
 function travel(redo){
- finish();const src=redo?future:history;
+ endGesture();const src=redo?future:history;
  if(!src.length)return;
  (redo?history:future).push(snapshot());({state:s,selected,stack}=src.pop());track();update();draft.save()
 }
@@ -322,7 +324,7 @@ function controls(){
  }
 }
 function mode(on){
- finish();avatar=on;body.classList.toggle('model',!avatar);body.classList.toggle('custom',custom);
+ endGesture();avatar=on;body.classList.toggle('model',!avatar);body.classList.toggle('custom',custom);
  clearTimeout(notice);$('#toast').hidden=true;$('#compare').disabled=!avatar;
  $('#model').setAttribute('aria-pressed',!avatar);
  $('#model i').innerHTML=icon(avatar?'box':'face');
@@ -337,8 +339,9 @@ function layout(){
  if(box<=0)return;
  layoutWidth=box;
  const ratio=avatar?face.naturalWidth/face.naturalHeight||1:1;
- const w=min(box,box*ratio);
- holder.style.width=w+'px';holder.style.height=w/ratio+'px';update()
+ // clientWidth and clientHeight round to integers, including for thin panoramas.
+ holder.style.width=max(1,min(box,box*ratio))+'px';
+ holder.style.height=max(1,min(box,box/ratio))+'px';update()
 }
 // Keep all editing coordinates relative to the original photo.
 function margins({w,h,x,y,b,u},mirror){
@@ -511,6 +514,21 @@ function update(fast=false,prompt=false){
 function resize(v){s.size=clamp(v,5,175)}
 const pointers=new Map();
 let drag=null,pinch=null,wheelTimer;
+// A gesture belongs to one photo, layer and undo transaction. Detach its
+// pointers before a keyboard command, lost focus or new photo changes state.
+function endGesture(){
+ const active=pointers.size||wheelTimer;
+ clearTimeout(wheelTimer);wheelTimer=0;
+ if(pointers.size){
+  const ids=[...pointers.keys()];
+  pointers.clear();drag=pinch=null;
+  body.classList.remove('dragging');card.classList.remove('responding');
+  for(const id of ids)if(card.hasPointerCapture(id))card.releasePointerCapture(id)
+ }
+ finish();
+ if(active)update()
+}
+window.addEventListener('blur',endGesture);
 function xy(e){
  const r=holder.getBoundingClientRect();return [(e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height]
 }
@@ -608,6 +626,7 @@ card.onwheel=e=>{
  update(true);wheelTimer=setTimeout(()=>{wheelTimer=0;finish()},255)
 };
 turn.onkeydown=handle.onkeydown=preview.onkeydown=e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(avatar&&stack.length>1&&['PageUp','PageDown'].includes(e.key)){
   e.preventDefault();selectHat((selected+(e.key==='PageUp'?1:-1)+stack.length)%stack.length);return
  }
@@ -633,7 +652,7 @@ compare.onpointerdown=e=>{if(e.button===0){compare.setPointerCapture(e.pointerId
 compare.onpointerup=compare.onpointercancel=compare.onlostpointercapture=compare.onblur=window.onblur=()=>peek(false);
 compare.oncontextmenu=e=>e.preventDefault();
 compare.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();peek(true)}};
-compare.onkeyup=()=>peek(false);
+compare.onkeyup=e=>{if(e.key===' '||e.key==='Enter')peek(false)};
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(panel==='parameters')show('library');else if(!avatar)mode(true);else show('library')}
  if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();travel(e.key.toLowerCase()==='y'||e.shiftKey)}
@@ -649,8 +668,9 @@ window.ondrop=e=>{e.preventDefault();$('#drop').hidden=true;useFile(e.dataTransf
 window.addEventListener('paste',e=>{if(e.clipboardData.files.length)useFile(e.clipboardData.files[0])});
 async function useFile(file,restore=false,source='本地图片',resume=null){
  if(!file&&!restore)return;
+ const id=++seq;
  if(file&&!/^image\/(jpeg|png|webp|avif|bmp)$/.test(file.type)){toast('请选择 JPG、PNG、WebP、AVIF 或 BMP 图片');return}
- let id=++seq,src=restore?sample:URL.createObjectURL(file),img=new Image();img.src=src;
+ const src=restore?sample:URL.createObjectURL(file),img=face.cloneNode();img.src=src;
  try{
   await img.decode();
   if(id!==seq){if(file)URL.revokeObjectURL(src);return}
@@ -658,17 +678,18 @@ async function useFile(file,restore=false,source='本地图片',resume=null){
   const info=await matchImage(img,restore?null:file);
   if(id!==seq){if(file)URL.revokeObjectURL(src);return}
   const old=objectURL;
-  face.src=src;objectURL=file?src:null;
-  await face.decode();
+  endGesture();
+  // Commit the decoded element and its editing state in the same task.
+  // A later rejected import must not leave a new photo over an old draft.
+  img.alt=face.alt;face.replaceWith(img);face=img;objectURL=file?src:null;
   if(old)URL.revokeObjectURL(old);
-  if(id!==seq)return;
   custom=!restore;matched=info;
   const {x,y,size}=initial();Object.assign(s,{x,y,size});
   stack=[null];selected=0;history=[];future=[];before=null;const p=resume?.data;
   if(p)({state:s,stack,selected,history,future}=p);
   track();grips.setAttribute('aria-pressed',p?.handles===false?'false':'true');
   mode(p?.avatar??true);show(p?.panel==='parameters'?'parameters':'library');
-  if(p)parameterTabs[p.lighting?1:0].click();
+  parameterTabs[p?.lighting?1:0].click();
   draft.start(file,source,resume);
   if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')
  }catch{if(file&&src!==objectURL)URL.revokeObjectURL(src);if(id===seq)toast('图片无法读取或过大，请换一张')}
@@ -676,7 +697,7 @@ async function useFile(file,restore=false,source='本地图片',resume=null){
 $('#full').onclick=$('#save').onclick=async e=>{
  const full=e.currentTarget.id==='full'&&avatar;
  if(busy)return;
- finish();const items=composition(effective(),avatar),photo=face.cloneNode(),withFace=avatar,save=$('#save');
+ endGesture();const items=composition(effective(),avatar),photo=face,withFace=avatar,save=$('#save');
  rest();update(); // @beta
  let done;
  saving=new Promise(resolve=>done=resolve);
@@ -691,10 +712,11 @@ $('#full').onclick=$('#save').onclick=async e=>{
   if(withFace)g.drawImage(photo,0,0);
   for(let i=0;i<items.length;i++)await layer(g,items[i],frames[i],false,2.5,false,-1);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw Error();
+  if(face!==photo)return;
   const url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=full?'完整试戴.png':withFace?'圣诞头像.png':'红白圣诞帽.png';body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);toast(full?'已生成完整图':withFace?'已生成原尺寸头像':'已生成透明帽子')
- }catch{toast('生成失败，请稍后重试')}
+ }catch{if(face===photo)toast('生成失败，请稍后重试')}
  finally{save.disabled=busy=false;saving=null;done()}
 };
 installLanguage();

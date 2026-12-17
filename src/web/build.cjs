@@ -30,7 +30,7 @@ replace('accept="image/png,image/jpeg,image/avif,image/webp,image/bmp"','accept=
 replace('</main>',read('arrival.html')+'\n</main>\n'+read('dialogs.html'));
 replace('<section class="dock" aria-label="帽子选项">','<section class="dock" aria-label="帽子选项">\n   <div id="direct" hidden><span id="directTip"></span><button id="moreSources">更多</button></div>');
 replace('<body class="arriving">','<body class="arriving looking"><div id="resolving" role="status">正在准备头像…</div>');
-replace('function toast(message){','function toast(message){\n if(body.classList.contains("arriving")){arrival.say(message);return}');
+replace('function toast(message){','function toast(message){\n if(body.classList.contains("arriving")){arrival.say(message,false,"invalid");return}');
 replace("document.addEventListener('keydown',e=>{", "document.addEventListener('keydown',e=>{\n if($('dialog[open]')||arrival.visible()||e.target===document.querySelector('#handleInput'))return;");
 replace("$('#load').onclick=()=>$('#upload').click();",'');
 replace('useFile(e.dataTransfer.files[0])',"if(!$('dialog[open]'))useFile(e.dataTransfer.files[0])");

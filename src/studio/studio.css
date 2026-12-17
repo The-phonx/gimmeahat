@@ -22,7 +22,9 @@ main{min-height:calc(100svh - var(--head));display:flex;align-items:center;justi
 .dragging #card{z-index:2}
 #holder{position:relative;flex:none}
 header,.tools{position:relative;z-index:1}
-body{overflow-x:clip}
+/* Keep oversized layers visible outside the photo, inside the page. */
+html{overflow-x:clip}
+body{display:flow-root;overflow:clip}
 #preview,#face,#handles{display:block;position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #face,#handles{pointer-events:none}#preview{outline-offset:-3px}body:not(.model) #card,#preview{cursor:grab}body.dragging #card,body.dragging #preview{cursor:grabbing}
 .model #face,.peeking #handles,.model #highlight,.peeking #highlight,.peeking #feedback{display:none}
