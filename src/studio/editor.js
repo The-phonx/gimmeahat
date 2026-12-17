@@ -67,7 +67,7 @@ function selectHat(index){
 function effective(item=s){
  let ink=avatar?matched.ink:1;
  // strokeScale measures the photo, while rasterHat uses the hat's scale.
- if(avatar&&ink>1)ink=max(1,ink*min(1,42/item.size)); // @stable
+ if(avatar&&ink>1)ink=max(1,ink*min(1,42/item.size));
  return {...item,ink,patina:avatar&&item.auto&&matched.level!=null?matched.level:item.manual}
 }
 function track(){
@@ -179,9 +179,9 @@ const hats=[1,5,0,2,3,4].map(n=>{
  const btn=choice('#presets',name,()=>{
   if(!matchesShape(shapeValues))change(()=>Object.assign(s,shapeValues,randomHat(s),{body:null}),true)
  });
- const warm=()=>prepareNext(revision,shapeValues); // @stable
- btn.addEventListener('pointerenter',warm); // @stable
- btn.addEventListener('focus',warm); // @stable
+ const warm=()=>prepareNext(revision,shapeValues);
+ btn.addEventListener('pointerenter',warm);
+ btn.addEventListener('focus',warm);
  return {btn,shapeValues}
 });
 const looks=['毛绒','卡通','平面'].map((name,style)=>choice('#looks',name,()=>change(()=>s.style=style)));
@@ -388,8 +388,8 @@ function showFeedback(frame,rotating=false){
 }
 async function paint(fast,id,state=effective(),interactive=fast){
  const w=holder.clientWidth,h=holder.clientHeight;if(w<1||h<1)return;
- if(interactive&&orbit?.draw(state,w,h))return; // @stable
- orbit?.end(); // @stable
+ if(interactive&&orbit?.draw(state,w,h))return;
+ orbit?.end();
  const mult=fast?min(styleRange.matches(":active")?2:1,740/max(w,h)):min(max(2,devicePixelRatio),1540/max(w,h));
  const items=composition(state,avatar),index=avatar?selected:0;
  const {frames,pad:{l,r,t,d}}=frameScene(items,w,h,avatar);
@@ -437,7 +437,7 @@ async function paint(fast,id,state=effective(),interactive=fast){
   ctx.resetTransform();ctx.clearRect(0,0,W,H);ctx.drawImage(frame,0,0)
  }
  view=v;
- if(!fast)stageOrbit(state,v,id); // @stable
+ if(!fast)stageOrbit(state,v,id);
  positionHandle();showFeedback(v)
 }
 // A cheap interactive pass gives immediate feedback while the full mesh
@@ -447,6 +447,7 @@ async function refresh(fast,id){
  if(!fast&&rasterQueue?.available){
   const state=effective(),w=holder.clientWidth,h=holder.clientHeight;
   const v=framing(state,w,h,avatar);
+  if(avatar)v.foreground=rearForeground(state,face); // @beta
   if(avatar)v.unit=min(face.naturalWidth,face.naturalHeight)*state.size/222;
   const plan=planTexture(state,v,false,min(max(2,devicePixelRatio),1540/max(w,h))*1.25);
   const last=layerCaches[avatar?selected:0]?.lastHat;
@@ -455,7 +456,7 @@ async function refresh(fast,id){
    if(id!==revision)return
   }
  }
- if(!fast&&id===revision)nextTimer=setTimeout(()=>prepareNext(id),custom?(effective().patina||s.len>158?160:320):850); // @stable
+ if(!fast&&id===revision)nextTimer=setTimeout(()=>prepareNext(id),custom?(effective().patina||s.len>158?160:320):850);
  await paint(fast,id);
  if(!fast&&id===revision&&custom&&avatar&&rasterQueue?.available&&!navigator.connection?.saveData){
   prepareTimer=setTimeout(()=>prepareSave(id),350);
@@ -470,6 +471,7 @@ async function prepareSave(id){
  for(const item of items){
   if(!current())return;
   const v=framing(item,w,h,true,true);
+  v.foreground=rearForeground(item,face); // @beta
   const plan=planTexture(item,v,false,2.5);
   if(textures.has(plan.id))continue;
   budget-=(v.b.w+.13)*(v.b.h+.13)*plan.U**2;
@@ -483,9 +485,9 @@ function update(fast=false,prompt=false){
  const id=++revision;
  // Discrete choices can start immediately. Coalesce input bursts and
  // keep pointer events limited to one render per animation frame.
- if(prompt)queueMicrotask(()=>{if(id===revision)refresh(false,id)}); // @stable
- else raf=requestAnimationFrame(()=>refresh(fast,id)); // @stable
- animatePreview(fast,id); // @beta
+ if(prompt)queueMicrotask(()=>{if(id===revision)refresh(false,id)});
+ else if(motion.time)animatePreview(fast,id); // @beta
+ else raf=requestAnimationFrame(()=>refresh(fast,id));
  if(fast)settle=setTimeout(()=>update(),135);
  else thumbnailTimer=setTimeout(renderThumbs,80)
 }

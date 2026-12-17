@@ -88,11 +88,8 @@ const arrival=(()=>{
   if(!form.hidden)field.focus()
  };
  for(const [key,p] of Object.entries(platforms))picker.add(new Option(p.name,key));
- // Test pages are static and never initiate production authorization.
- const testPage=!!$('#testNav');
- const discordEntry=!testPage&&(discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord'));
- const telegramEntry=!testPage&&!discordEntry&&!socialFlow.malformed&&socialFlow.force==='telegram'
-  &&(socialFlow.native==='telegram'||socialFlow.explicit==='telegram');
+ const discordEntry=discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord');
+ const telegramEntry=!discordEntry&&!socialFlow.malformed&&socialFlow.force==='telegram';
  picker.value=discordEntry?'discord':telegramEntry?'telegram':'';
  body.classList.toggle('importOnly',!discordEntry);
  $('#importImage').onclick=()=>$('#upload').click();
@@ -199,7 +196,7 @@ const arrival=(()=>{
   resultURL=URL.createObjectURL(blob);
   $('#outputTitle').textContent=tr(name==='完整试戴.png'?'full':name==='圣诞头像.png'?'save':'saveHat');
   $('#resultImg').src=resultURL;$('#fileDownload').href=resultURL;$('#fileDownload').download=name;
-  $('#saveHelp').textContent=tr('saveHelp');
+  $('#saveHelp').textContent=matchMedia('(pointer:coarse)').matches?tr('saveHelp'):'';
   shareFile=new File([blob],name,{type:blob.type});
   send.hidden=true;
   try{send.hidden=!(navigator.share&&navigator.canShare?.({files:[shareFile]}))}catch{}
@@ -231,7 +228,7 @@ const arrival=(()=>{
  }
  async function initialize(selected=false){
   if(!selected&&!discordEntry&&!telegramEntry){
-   if(testPage||(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed))await draft.restore();
+   if(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)await draft.restore();
    body.classList.remove('looking');return
   }
   const key=picker.value,platform=platforms[key];
@@ -284,6 +281,6 @@ const arrival=(()=>{
    if(!opening){restoring=false;body.classList.remove('looking');layout()}
   }
  }
- queueMicrotask(initialize);
+ if(!authChannel.forwarding)queueMicrotask(initialize);
  return {enter,leave,visible,stop,say,fromClipboard,showResult,remember,describe}
 })();

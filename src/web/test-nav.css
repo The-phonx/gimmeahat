@@ -4,5 +4,5 @@
 #testNav a:active{opacity:.55}
 #testNav a:focus-visible{outline:2px solid currentColor}
 .importOnly header{display:contents}
-.importOnly header>:not(#testNav),.importOnly #socialImports{display:none}
+.importOnly header>:not(#testNav){display:none}
 .importOnly #testNav{position:fixed;z-index:2;top:clamp(20px,4vmin,44px);left:50%;transform:translateX(-50%)}

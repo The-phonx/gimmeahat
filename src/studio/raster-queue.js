@@ -36,6 +36,10 @@ function createRasterQueue(){
     self.onmessage=({data})=>{
      const pixels=rasterHat(...data);
      const transfer=[pixels.rgba.buffer,pixels.mask.buffer];
+     // Structured cloning typed arrays drops custom properties.
+     if(pixels.mask.depthMask){ // @beta
+      pixels.rear=pixels.mask.depthMask;transfer.push(pixels.rear.buffer) // @beta
+     } // @beta
      self.postMessage(pixels,transfer)
     };`;
    url=URL.createObjectURL(new Blob([source,handler],{type:'text/javascript'}));
@@ -44,6 +48,7 @@ function createRasterQueue(){
    worker.onmessageerror=stop;
    worker.onmessage=({data})=>{
     const job=active;active=null;
+    if(data.rear)data.mask.depthMask=data.rear; // @beta
     job.resolve(data);pump()
    }
   }catch{stop()}

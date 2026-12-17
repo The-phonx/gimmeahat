@@ -3,7 +3,7 @@ async page=>{
  const root='https://dazezhang.com/santa/', results=[];
  for(const [path,entry,action] of [
   ['','#tgWebAppData=mock%3D1','mini'],['','?connect=telegram','begin'],
-  ['','?from=telegram',''],['test/','#tgWebAppData=mock',''],['test/beta.html','#tgWebAppData=mock','']
+  ['','?from=telegram',''],['test/','#tgWebAppData=mock%3D1','mini'],['test/beta.html','#tgWebAppData=mock%3D1','mini']
  ]){
   const ctx=await page.context().browser().newContext();
   try{
@@ -13,7 +13,7 @@ async page=>{
     const req=r.request();
     if(req.resourceType()==='document'&&req.url().startsWith(root))
      return r.fulfill({path:'dist/'+(path||'web/')+(path.endsWith('.html')?'':'index.html'),contentType:'text/html'});
-    if(req.url().endsWith('/social.php')){
+    if(req.url()===root+'social.php'){
      calls.push(req.postDataJSON());
      return action==='mini'?r.fulfill({path:'assets/sample.jpg',contentType:'image/jpeg'}):r.fulfill({status:204});
     }

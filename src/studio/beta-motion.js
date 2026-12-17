@@ -29,11 +29,11 @@ function swing(){
 function animatePreview(fast,id){
  function tick(){
   if(id!==revision)return;
-  const moving=swing();
+  if(!swing())return refresh(fast,id);
   const state=effective();
-  if(moving){state.swingX=motion.x;state.swingZ=motion.z}
-  paint(fast||moving,id,state);
-  if(moving)raf=requestAnimationFrame(tick);
+  state.swingX=motion.x;state.swingZ=motion.z;
+  paint(true,id,state);
+  raf=requestAnimationFrame(tick);
  }
  raf=requestAnimationFrame(tick);
 }

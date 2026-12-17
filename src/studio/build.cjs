@@ -8,7 +8,7 @@ const channelSource=file=>read(file).split(/\r?\n/).filter(line=>{
  return !tag||tag[1]===channel;
 }).join('\n').replace(/ \/\/ @(beta|stable)$/gm,'');
 const editor=channelSource('editor.js');
-const app=[read('random.js'),read('locale.js'),read('draft.js'),beta?read('beta-motion.js'):read('orbit.js'),editor].join('\n');
+const app=[read('random.js'),read('locale.js'),read('draft.js'),beta?read('beta-motion.js'):'',channelSource('orbit.js'),editor].join('\n');
 const ui=channelSource('ui.js'),model=channelSource('model.js'),patina=read('patina.js');
 const sample=fs.readFileSync(path.join(__dirname,'../../assets/sample.jpg')).toString('base64');
 function edit(source,changes){
@@ -19,11 +19,11 @@ function edit(source,changes){
  return source
 }
 const engine=[
- beta?'':'/* HAT_WORKER */',
+ '/* HAT_WORKER */',
  read(beta?'physics.js':'static.js'),
  beta?read('beta-head.js'):'',
  model,
- beta?'const rasterQueue=null;':'/* HAT_WORKER */\n'+read('raster-queue.js'),
+ '/* HAT_WORKER */\n'+channelSource('raster-queue.js'),
  patina,
  ui.slice(ui.indexOf('const fits='),ui.indexOf('const rows=')),
  edit(ui.slice(ui.indexOf('const boundsCache'),ui.indexOf('async function paint')),[

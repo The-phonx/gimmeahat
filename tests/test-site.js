@@ -17,7 +17,7 @@ async page=>{
     defaultPhoto:!custom,fit:document.documentElement.scrollWidth<=innerWidth,
     lang:document.documentElement.lang,nav:document.querySelector('#testNav').innerText
    }));
-   if(state.beta!==beta||!state.defaultPhoto||!state.fit||!state.revision)throw Error(JSON.stringify(state));
+   if(state.beta!==beta||!state.defaultPhoto||!state.fit||!state.revision||!state.worker||!await tab.locator('#discordImport').isVisible())throw Error(JSON.stringify(state));
    const ready=tab.waitForEvent('filechooser');
    await tab.locator('#importImage').tap();
    await (await ready).setFiles('assets/sample.jpg');

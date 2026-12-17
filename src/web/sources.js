@@ -25,7 +25,7 @@ async function remoteAvatar(key,id,signal,imageLink){
  }
  if(imageLink)return {blob:await image(imageLink),source:'平台图片'};
  if(key==='qq'){
-  const blob=await image('./qq.php',{method:'POST',referrerPolicy:'strict-origin',body:new URLSearchParams({qq:id})});
+  const blob=await image('/santa/qq.php',{method:'POST',referrerPolicy:'strict-origin',body:new URLSearchParams({qq:id})});
   return {blob,source:'QQ 头像'}
  }
  if(!['telegram','tiktok'].includes(key))throw Error();

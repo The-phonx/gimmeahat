@@ -69,11 +69,14 @@ async page=>{
     if(!cached.pick.every((x,i)=>x===ref.pick[i]))throw Error('selection mask');
     return {worker:!!rasterQueue?.available,dimensions:[face.naturalWidth,face.naturalHeight],pixels:W*H}
    });
-   if(info.worker!==(mode==='web'))throw Error(mode+' worker status');
+   if(info.worker!==(mode!=='blocked'))throw Error(mode+' worker status');
    if(mode==='web'){
-    const download=tab.waitForEvent('download');
     await tab.locator('#save').click();
+    await tab.locator('#result[open] #resultImg').waitFor({state:'visible'});
+    const download=tab.waitForEvent('download');
+    await tab.locator('#fileDownload').click();
     await download;
+    await tab.locator('#closeResult').click();
     await tab.waitForFunction(()=>!busy);
     const previous=await tab.evaluate(()=>JSON.stringify(s));
     await tab.reload();

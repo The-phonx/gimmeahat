@@ -16,7 +16,7 @@ async page=>{
    await t.locator('#importImage').waitFor({state:'visible'});
    await t.keyboard.press('Escape');
    if(await t.locator('#trySample,#face[src]').count()||await t.locator('.stage').isVisible())throw Error('Unexpected example or empty editor');
-   if(await t.locator('#testNav').isVisible()!==preview||await t.locator('#discordImport').isVisible()===preview)throw Error('Unexpected channel entry');
+   if(await t.locator('#testNav').isVisible()!==preview||!await t.locator('#discordImport').isVisible())throw Error('Unexpected channel entry');
    const ready=t.waitForEvent('filechooser');
    await t.locator('#importImage').tap();
    await (await ready).setFiles('assets/sample.jpg');

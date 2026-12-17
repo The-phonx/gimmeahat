@@ -12,6 +12,7 @@ async function prepareNext(id,preset){
  const next=upcoming(()=>preset?{...preset,...randomHat(s),body:null}:rollHat(s));
  const item=effective({...s,...next});
  const v=framing(item,face.naturalWidth,face.naturalHeight,true,true);
+ v.foreground=rearForeground(item,face); // @beta
  const plan=planTexture(item,v,false,2.5);
  if((v.b.w+.13)*(v.b.h+.13)*plan.U**2>1800000)return;
  try{await textureFor(item,v,false,plan,4,current)}catch{/* A normal render will retry. */}
@@ -60,14 +61,24 @@ async function orbitRenderer(){
  shader(gl.FRAGMENT_SHADER,`
  uniform float part,pile,style,flatness;
  uniform vec4 head;
+ uniform vec2 headScale; // @beta
+ uniform sampler2D outline; // @beta
+ uniform vec4 placement; // @beta
+ uniform vec3 depthAxis; // @beta
+ uniform bool tail; // @beta
  in vec3 world;
  in float backArc;
  in vec2 shade;
  out vec4 color;
  void main(){
   if(backArc>.32)discard;
+  if(tail){ // @beta
+   vec2 uv=placement.xy+placement.zw*world.xy; // @beta
+   if(dot(depthAxis,world)<0.&&all(greaterThanEqual(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))&&texture(outline,uv).a>.5)discard; // @beta
+  }else // @beta
   if(part!=1.&&head.w>0.){
    vec2 delta=world.xy-head.xy;
+   delta*=headScale; // @beta
    float d=head.w*head.w-dot(delta,delta);
    if(d>0.&&world.z<head.z+sqrt(d))discard;
   }
@@ -138,6 +149,8 @@ async function orbitRenderer(){
   return texture
  }
  const edges=sampler();
+ const matte=sampler();gl.uniform1i(loc('outline'),1); // @beta
+ const tail=loc('tail'),headScale=loc('headScale'),placement=loc('placement'),depthAxis=loc('depthAxis'); // @beta
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
  for(let i=0;i<3;i++){
@@ -146,10 +159,12 @@ async function orbitRenderer(){
  }
  const root=document.createElement('div');
  root.className='orbit';root.hidden=true;preview.after(root);
- const key=item=>appearance({...item,yaw:0,pitch:0,roll:0});
+ const key=item=>appearance({...item,yaw:0,pitch:0,roll:0}); // @stable
+ const key=({swingX,swingZ,...item})=>appearance({...item,yaw:0,pitch:0,roll:0}); // @beta
  let loaded,base,radius,q,groups;
  function upload(item,k){
-  const state={...item,yaw:0,pitch:0,roll:0};
+  const state={...item,yaw:0,pitch:0,roll:0}; // @stable
+  const state=item; // @beta
   const parts=mesh(state,true);
   q=shape(state);
   let vertices=[],indices=[],r2=0;
@@ -165,7 +180,8 @@ async function orbitRenderer(){
    for(const i of a)indices.push(i+start);
    return {id,offset,count:a.length}
   });
-  radius=sqrt(r2)+.04;
+  radius=sqrt(r2)+.04; // @stable
+  radius=orbitRadius(item); // @beta
   gl.uniform3f(loc('light'),x,y,z);
   gl.uniform1f(loc('pile'),longPile(state));gl.uniform1f(loc('style'),clamp(state.style));
   gl.uniform1f(loc('flatness'),clamp(state.style-1));
@@ -181,7 +197,12 @@ async function orbitRenderer(){
  function prepare(item,frame){
   if(gl.isContextLost())return;
   const k=key(item);
-  if(k!==loaded)upload(item,k);
+  if(k!==loaded)upload(item,k); // @stable
+  upload(item,k); // @beta
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,matte); // @beta
+  if(frame.foreground)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,frame.foreground.canvas); // @beta
+  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null); // @beta
+  gl.activeTexture(gl.TEXTURE0); // @beta
   root.replaceChildren();
   // Prepare stationary layers once, preserving the stack order.
   for(const f of frame.frames){
@@ -206,6 +227,8 @@ async function orbitRenderer(){
     base.frame.w!==w||base.frame.h!==h||base.ink!==matched.ink||base.level!==matched.level||
     item.patina!==base.item.patina||base.photo!==seq||key(item)!==loaded||gl.isContextLost())return false;
   if(root.hidden&&['yaw','pitch','roll'].every(k=>item[k]===base.item[k]))return false;
+  // Cloth vertices already contain the camera transform and the current swing.
+  upload(item,loaded); // @beta
   const index=avatar?selected:0;
   const v={...base.frame,frames:base.frame.frames.slice(),origin:null};
   if(avatar){v.x=w*item.x;v.y=h*item.y;v.u=min(w,h)*item.size/222}
@@ -220,15 +243,28 @@ async function orbitRenderer(){
  }
  function render(item,v){
   const P=project(item),a=item.yaw*rad;
-  const h=wornHead(item,q);
-  gl.uniform4f(head,h.x,h.y,h.z,useHead(item)?h.rx:0);
+  const h=wornHead(item,q); // @stable
+  const h=item.headMode==='manual'?adjustableHead(item,roundHead(q)):roundHead(q); // @beta
+  gl.uniform4f(head,h.x,h.y,h.z||0,useHead(item)?h.rz:0);
   gl.enable(gl.DEPTH_TEST);
-  const tangent=Math.atan2(.8*sin(a),.922*cos(a));
-  gl.uniform4f(cuff,-sin(tangent),cos(tangent),q.fit,useHead(item)&&item.pitch<0?1+q.lift:0);
-  gl.uniformMatrix3fv(camera,false,[...P(1,0,0),...P(0,1,0),...P(0,0,1)]);
+  const tangent=Math.atan2(.8*sin(a),.922*cos(a)); // @stable
+  gl.uniform4f(cuff,-sin(tangent),cos(tangent),q.fit,useHead(item)&&item.pitch<0?1+q.lift:0); // @stable
+  gl.uniformMatrix3fv(camera,false,[...P(1,0,0),...P(0,1,0),...P(0,0,1)]); // @stable
+  gl.uniformMatrix3fv(camera,false,[1,0,0,0,1,0,0,0,1]); // @beta
+  gl.uniform2f(headScale,h.rz/h.rx,h.rz/h.ry); // @beta
+  gl.uniform4f(placement,v.x/v.w,v.y/v.h,item.mirror*v.u/v.w,-v.u/v.h); // @beta
+  const pitch=item.pitch*rad,roll=item.roll*rad; // @beta
+  gl.uniform3f(depthAxis,-sin(roll)*sin(pitch),-cos(roll)*sin(pitch),cos(pitch)); // @beta
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   for(const {id,count,offset} of groups){
    gl.uniform1f(part,id);
+   gl.uniform1i(tail,0); // @beta
+   if(v.foreground&&id!==1){ // @beta
+    const split=id===0?3*Math.ceil(count*2/9):0; // @beta
+    if(split)gl.drawElements(gl.TRIANGLES,split,gl.UNSIGNED_SHORT,offset); // @beta
+    gl.uniform1i(tail,1); // @beta
+    gl.drawElements(gl.TRIANGLES,count-split,gl.UNSIGNED_SHORT,offset+split*2);continue // @beta
+   } // @beta
    gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,offset)
   }
   if(item.style>1/3){

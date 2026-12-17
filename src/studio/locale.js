@@ -48,7 +48,7 @@ const translations={
  preview:['在画布任意处拖动当前帽子，轻点切换图层，双指缩放旋转','Drag anywhere to move the selected hat. Tap a hat to select its layer. Pinch to resize and rotate.','どこからでもドラッグで選択中の帽子を移動。タップでレイヤーを選択、ピンチで拡大縮小と回転'],
  face:['当前头像','Current photo','現在の画像'],stage:['试戴预览','Preview','プレビュー'],tools:['编辑工具','Tools','ツール'],dock:['帽子选项','Hat options','帽子の設定'],
  album:['选头像原图','Choose photo','画像を選択'],screenshot:['从截图提取','Crop screenshot','スクリーンショットを切り抜く'],platform:['选择平台','Choose platform','サービスを選択'],link:['分享链接','Share link','リンクを共有'],
- closeResult:['完成','Done','完了'],resultImg:['长按保存','Hold to save','長押しで保存'],fileDownload:['下载图片','Download image','画像を保存'],nativeShare:['分享图片','Share image','画像を共有'],
+ closeResult:['完成','Done','完了'],resultImg:['成品预览','Image preview','仕上がりプレビュー'],fileDownload:['下载图片','Download image','画像を保存'],nativeShare:['分享图片','Share image','画像を共有'],
  cancelCrop:['取消','Cancel','キャンセル'],cut:['使用头像','Use photo','決定'],shrink:['缩小选框','Shrink crop','選択範囲を縮小'],enlarge:['放大选框','Enlarge crop','選択範囲を拡大'],cutPreview:['裁剪预览','Crop preview','切り抜きプレビュー'],cropScreen:['拖动裁剪框','Drag to crop','ドラッグで切り抜き'],
  success:['完成','Done','完了'],error:['操作失败，请重试','Could not complete. Try again.','もう一度お試しください'],invalid:['请换一张有效图片','Choose a valid image','別の画像を選択してください'],small:['图片分辨率较低','Low image resolution','画像の解像度が低いです'],
  shapes:['经典 尖短 扁短 厚绒 长垂 超长','Classic Pointed Folded Plush Drooping Extra-long','定番 とんがり 折り返し ふわふわ 垂れ帽子 ロング'],

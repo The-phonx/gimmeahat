@@ -1,3 +1,35 @@
+// Providers have a single registered callback. Bind a test return to the
+// exact state in this tab. Never store the authorization code or avatar.
+const authChannel=(()=>{
+ const paths=['/santa/test/','/santa/test/beta.html'],key='santa-auth-return';
+ function remember(state){
+  try{
+   sessionStorage.removeItem(key);
+   if(paths.includes(location.pathname))
+    sessionStorage.setItem(key,JSON.stringify({path:location.pathname,state,until:Date.now()+600000}))
+  }catch{}
+ }
+ let forwarding=false;
+ try{
+  const ticket=JSON.parse(sessionStorage.getItem(key));
+  if(ticket&&paths.includes(ticket.path)&&ticket.until>Date.now()){
+   const entry=location.pathname==='/santa/'||location.pathname==='/santa/index.html';
+   const returning=location.pathname===ticket.path&&location.hash.startsWith('#hat-return?');
+   const query=entry?location.search:returning?location.hash.slice(11):'';
+   const params=new URLSearchParams(query);
+   if(params.getAll('state').length===1&&params.get('state')===ticket.state&&(params.has('code')||params.has('error'))){
+    if(entry){
+     // A fragment keeps the code out of the second HTTP request.
+     location.replace(ticket.path+'#hat-return'+query);forwarding=true
+    }else{
+     sessionStorage.removeItem(key);
+     window.history.replaceState(null,'',ticket.path+query)
+    }
+   }
+  }
+ }catch{}
+ return {remember,forwarding}
+})();
 const discordFlow=(()=>{
  const params=new URLSearchParams(location.search),state=params.get('state')||'';
  const callback=state.startsWith('sdc-')||((params.has('code')||params.has('error'))&&params.get('iss')==='https://discord.com');
@@ -18,7 +50,7 @@ const discordFlow=(()=>{
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),returning?26000:6500);
   try{
-   const res=await fetch('./discord.php',{
+   const res=await fetch('/santa/discord.php',{
     method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',
     referrerPolicy:'strict-origin',headers:{'Content-Type':'application/json','X-Santa-Avatar':'discord'},
     body:JSON.stringify(data),signal:controller.signal
@@ -36,6 +68,7 @@ const discordFlow=(()=>{
        ||q.get('scope')!=='identify'||q.get('redirect_uri')!=='https://dazezhang.com/santa/'
        ||q.get('response_type')!=='code'||q.get('code_challenge_method')!=='S256'
        ||!/^sdc-[A-Za-z0-9_-]{43}$/.test(q.get('state')))throw Error('discord');
+    authChannel.remember(q.get('state'));
     location.replace(url.href);
     return {redirect:true}
    }

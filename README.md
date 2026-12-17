@@ -4,7 +4,7 @@
 
 [正式版](https://dazezhang.com/santa/) · [常规测试](https://dazezhang.com/santa/test/) · [实验版](https://dazezhang.com/santa/test/beta.html) · [头像接入进度](docs/头像接入进度.html)
 
-三个网页共用同一套操作流程。换头像会回到选图页，可以返回继续编辑。手机保存先预览，支持长按保存或下载 PNG，桌面浏览器直接下载。旧链接 ?import 与默认入口行为一致，已有草稿会自动恢复。正式站保留 [Discord 授权入口](https://dazezhang.com/santa/?connect=discord)。实验功能与测试导航仅在测试目录提供。
+三个网页共用同一套操作流程。换头像会回到选图页，可以返回继续编辑。电脑和手机点保存先预览，再点「下载图片」保存 PNG，手机也可以长按图片保存。旧链接 ?import 与默认入口行为一致，已有草稿会自动恢复。正式站保留 [Discord 授权入口](https://dazezhang.com/santa/?connect=discord)。实验功能与测试导航仅在测试目录提供。
 
 头像接入已暂停。保留 8 个平台的现状和测试记录。整理时实际验证过本人头像自动导入的平台只有 Discord。
 
@@ -40,7 +40,7 @@ node tests/qaCloth.cjs 0
 
 ## 编辑器性能
 
-[性能对照和复测方法](docs/editor-performance.md) 记录了首次反馈、精细画面完成和保存的耗时。正式版和网站支持后台精绘。浏览器禁用 Worker 时会回退到本地同步渲染。
+[性能对照和复测方法](docs/editor-performance.md) 记录了首次反馈、精细画面完成和保存的耗时。三个网页共用后台精绘、WebGL 旋转和下一顶帽子的预计算。实验版额外按当前姿势计算布料网格和遮挡。浏览器禁用 Worker 时会回退到本地同步渲染。
 
 ## 发布与备份
 
@@ -54,11 +54,11 @@ node tests/qaCloth.cjs 0
 
 [常规测试](https://dazezhang.com/santa/test/) · [实验测试](https://dazezhang.com/santa/test/beta.html)
 
-两个测试页可在选图页或编辑器顶部切换，只使用本机照片，草稿互相隔离。正式站保留 Discord 入口。常规版保留固定头型，实验版有自动轮廓、手动头模与物理模拟。测试网址公开可访问，带有禁止索引标记。
+日常开发只发布到常规测试。正式站和实验版保持上次发布，等用户指定再更新。两个测试页可在选图页或编辑器顶部切换，三个页面的草稿互相隔离。头像入口和接口共用，Discord 和 Telegram 授权使用已注册的正式回调。测试页通过同一标签页内的 state 匹配返回发起版本，无法匹配时由正式页处理。常规版保留固定头型，实验版有自动轮廓、手动头模与物理模拟。测试网址公开可访问，带有禁止索引标记。
 
 项目以 [The-phonx/gimmeahat](https://github.com/The-phonx/gimmeahat) 的 main 为协作基线。各对话共用工作目录，先核对状态，只提交本次修改。GitHub 推送与部署分开。
 
-1. 先运行 node build.cjs 和相关回归。用 playwright-cli run-code --filename tests/production.js 对比本地正式版和常规测试页的入口、控件、换帽、下载和草稿恢复。
+1. 先运行 node build.cjs 和相关回归。用 playwright-cli run-code --filename tests/production.js 对比本地正式版和常规测试页的入口、控件、换帽、下载和草稿恢复。用同一命令运行 tests/desktop-preview.js 检查三类导出、tests/channel-auth.js 模拟授权回跳、tests/channel-perf.js 检查三页的加速与预览耗时。
 2. 本机仓库已配置 git config --local core.hooksPath .githooks。main 的 post-commit 和 post-merge 会执行 node tools/test-site.cjs --preview，只从 HEAD 构建常规页并公开部署。保存文件、暂存、其他分支和单独推送都不会触发。新克隆需要单独启用钩子并配置本机 PuTTY 会话、Node.js、tar 和 curl.exe。
 3. 自动发布只上传常规页 HTML，沿用线上实验页。构建和校验后原子切换目录，再比对 HTTPS 返回的字节。提交成功不代表部署成功。查看终端 Verified 和 output/test-site/publish.log，失败可在网络恢复后重试 node tools/test-site.cjs --preview。单独运行 node tools/test-site.cjs 只在本地从提交重建两页。
 4. 用户要求更新实验版时才运行 node tools/test-site.cjs --publish，让两个测试页对齐到同一次提交。用 playwright-cli run-code --filename tests/test-site.js 检查线上切换、导入、随机、导出、实验头模和草稿。每页的 santa-test-commit 标记实际提交，日常可不同。双页发布使用 test/ 标签，正式版另行手动发布并使用 prod/ 标签。

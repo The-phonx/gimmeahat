@@ -41,6 +41,7 @@ const socialFlow=(()=>{
   if(!validHost)throw Error('address');
   if(q.get('redirect_uri')!==target(p)
     ||!(new RegExp('^ssa1'+p+'z[0-9a-f]{40}$')).test(q.get('state')))throw Error('address');
+  authChannel.remember(q.get('state'));
   location.replace(u.href)
  }
  async function get(p,selected){
@@ -57,7 +58,7 @@ const socialFlow=(()=>{
   initData='';fragment.delete('tgWebAppData');fragment.delete('xhsTicket');query.delete('code');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),finishing||mini?28000:17500);
   try{
-   const res=await fetch('./social.php',{
+   const res=await fetch('/santa/social.php',{
     method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',
     referrerPolicy:'strict-origin',headers:{'Content-Type':'application/json','X-Santa-Avatar':'social'},
     body:JSON.stringify(data),signal:controller.signal
