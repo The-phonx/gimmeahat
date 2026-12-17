@@ -106,11 +106,11 @@ p{font-size:14px;color:var(--muted);line-height:1.65}
 #rerollFur{width:34px;height:28px;margin-block:-4px;background:var(--soft);border-radius:14px}
 #rerollFur:hover:not(:disabled){background:var(--ink);color:white}
 .line output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:650;grid-column:3}
-input[type=range]{grid-row:2;grid-column:1/-1;width:100%;height:24px;appearance:none;background:none;margin:0;touch-action:none;cursor:pointer;min-width:0;--gradient:linear-gradient(to right,#333438 var(--v),#dfdfdf var(--v))}
-input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:var(--gradient)}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;margin-top:-6px;background:white;border:2px solid var(--accent);box-shadow:0 1px 3px #13141722}
-input[type=range]::-moz-range-track{background:var(--gradient);height:5px;border-radius:9px}
-input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:white;border:2px solid var(--accent)}
+input[type=range]{grid-row:2;grid-column:1/-1;width:100%;height:24px;appearance:none;background:none;margin:0;touch-action:none;cursor:pointer;min-width:0;--track:5px;--grip:17px;--grip-height:12px;--rail:linear-gradient(to right,#555 var(--v),#dedede var(--v))}
+input[type=range]::-webkit-slider-runnable-track{height:var(--track);border-radius:0;background:var(--rail)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:var(--grip);height:var(--grip-height);margin-top:calc((var(--track) - var(--grip-height)) / 2);border:0;border-radius:0;background:#292929}
+input[type=range]::-moz-range-track{height:var(--track);border-radius:0;background:var(--rail)}
+input[type=range]::-moz-range-thumb{width:var(--grip);height:var(--grip-height);border:0;border-radius:0;background:#292929}
 input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 4px #15151813}
 input[type=range]:focus-visible{outline:none}
 input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px #fff,0 0 0 4px #626369}
@@ -181,15 +181,11 @@ p{font-size:12px}
  :is(#details,#lighting){gap:1px 14px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-#styles{flex:none;--rail:linear-gradient(90deg,#ae1027,#f62831 50%,#fa2226)}
+#styles{flex:none}
 #looks{display:flex;justify-content:space-between;align-items:center}
 #looks .choice{width:clamp(62px,20%,88px);height:clamp(46px,7svh,70px);padding:3px;background:transparent;box-shadow:none}
 
-#style{display:block;width:100%;height:44px;--gradient:var(--rail)}
-#style::-webkit-slider-runnable-track{height:14px;border-radius:10px}
-#style::-webkit-slider-thumb{width:30px;height:30px;margin-top:-8px;border:3px solid white;background:#262729;box-shadow:0 1px 5px #0005}
-#style::-moz-range-track{height:14px;border-radius:10px}
-#style::-moz-range-thumb{width:24px;height:24px;border:3px solid white;background:#262729;box-shadow:0 1px 5px #0005}
+#style{display:block;width:100%;height:44px;--rail:#d9d9d9;--track:12px;--grip:30px;--grip-height:20px}
 #style:focus-visible{outline:2px solid #626369;outline-offset:2px}
 #save:not(:disabled):hover{background:#414347}
 @media(max-height:650px) and (min-width:600px){
@@ -251,14 +247,11 @@ p{font-size:12px}
  .line{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
  .line label,.line output{cursor:ew-resize}
  :is(#details,#lighting) input[type=range]{height:clamp(24px,3.6svh,36px)}
- .line input::-webkit-slider-thumb{width:22px;height:22px;margin-top:-8.5px}
- .line input::-moz-range-thumb{width:18px;height:18px}
- #style{height:46px}
- #style::-webkit-slider-thumb{width:32px;height:32px;margin-top:-9px}
- #style::-moz-range-thumb{width:26px;height:26px}
+ .line input[type=range]{--grip:22px;--grip-height:15px}
+ #style{height:46px;--grip:32px;--grip-height:22px}
  .sliding input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 5px #17181b1c}
  .sliding input[type=range]::-moz-range-thumb{box-shadow:0 0 0 5px #17181b1c}
- .line.sliding output{color:#c8192a}
+ .line.sliding output{color:#111}
  #parameterHelp[data-reading]{font-size:0}
  #parameterHelp[data-reading]:after{content:attr(data-reading);font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 }
