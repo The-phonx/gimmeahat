@@ -11,6 +11,9 @@
 <dialog id="result" aria-labelledby="outputTitle">
  <div class="dialoghead"><h2 id="outputTitle">保存头像</h2><button id="closeResult" data-text="closeResult"></button></div>
  <img id="resultImg" alt="成品预览">
- <p id="saveHelp" role="status"></p>
+ <div id="resultOptions">
+  <button id="keepOutside" type="button" class="switch" role="switch" aria-checked="false" data-text="keepOutside" hidden></button>
+  <p id="saveHelp" role="status"></p>
+ </div>
  <div class="entryrow"><a id="fileDownload" data-text="fileDownload"></a><button id="nativeShare" class="dark" data-text="nativeShare" hidden></button></div>
 </dialog>

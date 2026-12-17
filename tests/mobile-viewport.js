@@ -15,7 +15,8 @@ async page=>{
    };
    await check('initial');
    await t.locator('#presets button').last().tap();
-   await t.evaluate(()=>card.dispatchEvent(new WheelEvent('wheel',{deltaY:-1100,cancelable:true})));
+   // Reach the 175% cap even from a smaller, auto-fitted hat.
+   await t.evaluate(()=>card.dispatchEvent(new WheelEvent('wheel',{deltaY:-1500,cancelable:true})));
    await t.waitForFunction(()=>s.size===175&&view.u>=Math.min(view.w,view.h)*.78);
    await check('large');
    await t.locator('#addHat').tap();await t.waitForFunction(()=>view.frames.length===2);

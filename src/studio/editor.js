@@ -53,7 +53,7 @@ function toast(message){
 original.circumference=100;
 Object.assign(original,{headMode:'auto',headWidth:100,headHeight:100,headX:0,headY:0}); // @beta
 function initial(){
- return {...original,...(custom?{x:.5,y:.29,size:41}:{}),auto:false,manual:0,body:null,furSeed:0,
+ return {...original,auto:false,manual:0,body:null,furSeed:0,
   lightAngle:-33,lightPower:100,foldDepth:100,foldWidth:100,cut:drawPattern(0,()=>.5)}
 }
 s={...initial(),...randomHat({})};
@@ -105,10 +105,17 @@ function nextLayer(indices){
 }
 $('#random').onclick=()=>change(()=>Object.assign(s,rollHat(s)),true);
 $('#reset').onclick=()=>{
+ const group=$('#parameterTabs [aria-selected=true]').getAttribute('aria-controls');
+ const keys={
+  details:['len','circumference','band','pom','fur','body','furSeed','auto','manual'],
+  lighting:['lightAngle','lightPower','foldDepth','foldWidth','cut'],
+  headSettings:['headMode','headWidth','headHeight','headX','headY'] // @beta
+ }[group];
  const defaults=initial();
- // The default fold array is recreated for every reset. Equal geometry
- // is not a new edit, particularly when there is still a redo branch.
- if(JSON.stringify(s)!==JSON.stringify(defaults))change(()=>s=defaults);
+ // A fresh but identical fold pattern must not clear the redo branch.
+ if(keys.some(k=>JSON.stringify(s[k])!==JSON.stringify(defaults[k]))){
+  change(()=>{for(const k of keys)s[k]=defaults[k]})
+ }
  toast('已重置')
 };
 $('#virtualHead').onclick=()=>change(()=>s.virtualHead=!s.virtualHead);
@@ -280,7 +287,8 @@ function positionHandle(){
  const a=s.roll*rad,c=cos(a),sn=sin(a);
  const left=max(44,radius+21),down=radius*(.16+.12*abs(sin(s.pitch*rad)));
  const length=46;
- const angle=a+.83,dx=length*cos(angle)*s.mirror,dy=length*sin(angle);
+ // Above the face, keep the resize grip on the crown side of the brim.
+ const angle=a+(avatar&&y<view.h*.32?-.83:.83),dx=length*cos(angle)*s.mirror,dy=length*sin(angle);
  const anchor=(pos,delta,limit)=>clamp(pos,edge-min(0,delta),limit-edge-max(0,delta));
  const ox=X-(left*c+down*sn)*s.mirror,oy=Y-left*sn+down*c;
  const width=card.clientWidth,height=card.clientHeight;
@@ -681,6 +689,48 @@ window.ondragover=e=>{e.preventDefault();if(e.dataTransfer.types.includes('Files
 window.ondragleave=e=>{if(!e.relatedTarget)$('#drop').hidden=true};
 window.ondrop=e=>{e.preventDefault();$('#drop').hidden=true;useFile(e.dataTransfer.files[0])};
 window.addEventListener('paste',e=>{if(e.clipboardData.files.length)useFile(e.clipboardData.files[0])});
+// Estimate the first broad part of a single silhouette, ignoring tufts and
+// small stray marks. Only the hat moves. Never refit a restored draft.
+function startingFit(photo){
+ const w=photo.naturalWidth,h=photo.naturalHeight,unit=min(w,h);
+ const fallback={x:.5,y:min(.19,.23*unit/h),size:33};
+ if(unit<24||max(w,h)>unit*3)return fallback;
+ try{
+  const n=128,g=bitmap(n,n).getContext('2d');
+  g.drawImage(photo,0,0,n,n);
+  const pixels=g.getImageData(0,0,n,n).data;
+  const color=(x,y)=>{
+   const i=4*(n*y+x),a=pixels[i+3]/255;
+   return [pixels[i]*a,pixels[i+1]*a,pixels[i+2]*a,pixels[i+3]]
+  };
+  const edges=[];
+  for(let y=0;y<32;y+=4)for(const x of [1,n-2])edges.push(color(x,y));
+  const bg=edges[0].map((_,i)=>edges.map(c=>c[i]).sort((a,b)=>a-b)[8]);
+  const difference=c=>max(...c.map((v,i)=>abs(v-bg[i])));
+  if(edges.filter(c=>difference(c)<28).length<13)return fallback;
+  const span=n*unit/w;
+  let start=-1,centres=[];
+  for(let y=0;y<n*.57;y++){
+   let left=n,right=-1,count=0;
+   for(let x=1;x<n-1;x++)if(difference(color(x,y))>48){
+    left=min(x,left);right=x;count++
+   }
+   const breadth=right-left+1;
+   if(count<span*.21||count<breadth*.65||breadth>span*.94){
+    start=-1;centres=[];continue
+   }
+   if(start<0)start=y;
+   centres.push((left+right+1)/(2*n));
+   if(centres.length<6)continue;
+   const x=centres.sort((a,b)=>a-b)[3];
+   if(x<.18||x>.82||centres[5]-centres[0]>.12)return fallback;
+   const top=start/n,space=top*h/unit+.035;
+   const size=clamp(Math.round(space*169),27,41);
+   return {x:abs(x-.5)<.035?.5:x,y:max(.16*unit/h,top+.035*unit/h),size}
+  }
+ }catch{ /* A blocked canvas read should not block editing. */ }
+ return fallback
+}
 async function useFile(file,restore=false,source='本地图片',resume=null){
  if(!file&&!restore)return;
  const id=++seq;
@@ -710,7 +760,7 @@ async function useFile(file,restore=false,source='本地图片',resume=null){
   img.alt=face.alt;face.replaceWith(img);face=img;objectURL=file?src:null;
   if(old)URL.revokeObjectURL(old);
   custom=!restore;matched=info;
-  const {x,y,size}=initial();Object.assign(s,{x,y,size});
+  const {x,y,size}=file&&!resume?.data?startingFit(img):initial();Object.assign(s,{x,y,size});
   stack=[null];selected=0;history=[];future=[];before=null;const p=resume?.data;
   if(p)({state:s,stack,selected,history,future}=p);
   track();grips.setAttribute('aria-pressed',p?.handles===false?'false':'true');
@@ -731,13 +781,22 @@ $('#full').onclick=$('#save').onclick=async e=>{
  try{
   if(withFace)await photo.decode();
   const {frames,pad}=frameScene(items,withFace?photo.naturalWidth:1536,withFace?photo.naturalHeight:1536,withFace,true,photo);
-  const {l,r,t,d}=full?pad:{l:0,r:0,t:0,d:0};
-  const width=frames[0].w+l+r,height=frames[0].h+t+d;
-  if(full&&(width*height>64000000||max(width,height)>16384)){toast("完整图过大，请缩小帽子");return}
-  const c=bitmap(width,height),g=c.getContext("2d");g.translate(l,t);
-  if(withFace)g.drawImage(photo,0,0);
-  for(let i=0;i<items.length;i++)await layer(g,items[i],frames[i],false,2.5,false,-1);
-  const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw Error();
+  const {w,h}=frames[0],wide=w+pad.l+pad.r,tall=h+pad.t+pad.d;
+  const canExpand=wide*tall<=64000000&&max(wide,tall)<=16384;
+  if(full&&!canExpand){toast("完整图过大，请缩小帽子");return}
+  if(withFace&&canExpand&&(wide>w||tall>h))for(const frame of frames)frame.checkCrop=true;
+  // Both sizes use the same frozen composition. Render the alternative
+  // only on demand, so a normal save still encodes a single PNG.
+  async function renderOutput(expand){
+   const c=bitmap(expand?wide:w,expand?tall:h),g=c.getContext("2d");
+   if(expand)g.translate(pad.l,pad.t);
+   if(withFace)g.drawImage(photo,0,0);
+   for(let i=0;i<items.length;i++)await layer(g,items[i],frames[i],false,2.5,false,-1);
+   const png=await new Promise(r=>c.toBlob(r,'image/png'));
+   if(!png)throw Error();
+   return png
+  }
+  const blob=await renderOutput(full);
   if(face!==photo)return;
   const url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=full?'完整试戴.png':withFace?'圣诞头像.png':'红白圣诞帽.png';body.append(a);a.click();a.remove();

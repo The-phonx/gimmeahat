@@ -36,9 +36,9 @@ async page=>{
     card.dispatchEvent(new WheelEvent('wheel',{deltaY,deltaMode,cancelable:true}));
     endGesture();const size=s.size;$('#undo').click();return size
    };
-   return [zoom(-48,0),zoom(-3,1),zoom(-1,2)]
+   return [s.size,zoom(-48,0),zoom(-3,1),zoom(-1,2)]
   });
-  check('line and page wheel steps',wheel[1]>43&&wheel[2]>wheel[1],wheel);
+  check('line and page wheel steps',wheel[1]>wheel[0]&&wheel[1]===wheel[2]&&wheel[3]>wheel[2],wheel);
   await t.locator('#save').focus();await t.keyboard.press('Enter');
   await t.locator('#result[open]').waitFor();await t.keyboard.press('Escape');
   await t.waitForTimeout(150);

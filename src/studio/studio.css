@@ -21,6 +21,8 @@ main{min-height:calc(100svh - var(--head));display:flex;align-items:center;justi
 #card{position:relative;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1}
 .dragging #card{z-index:2}
 #holder{position:relative;flex:none}
+/* Keep off-photo fabric in the same place on both canvas and WebGL paths. */
+body:not(.model) #holder::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:0 0 0 100vmax #f7f7f6bf}
 header,.tools{position:relative;z-index:1}
 /* Keep oversized layers visible outside the photo, inside the page. */
 html{overflow-x:clip}

@@ -199,6 +199,17 @@ async function layer(g,state,v,fast,sampling=1,cache=false,priority=0,current=al
   if(cache&&!fast)cache.lastHat=texture
  }
  const {W,H,U,visible,pick}=texture;
+ // The mesh bounds include empty padding. Only offer an expanded export
+ // if a visible part of the hat crosses the original photo's edges.
+ if(v.checkCrop){
+  const rect=visible??(texture.visible=tailBounds(pick,W,H));
+  if(rect){
+   const at=i=>x+m*u*(b.x+(i-W/2)/U);
+   const left=at(rect.left),right=at(rect.right+1);
+   v.clipped=min(left,right)<0||max(left,right)>v.w||
+    y+u*((rect.top-H/2)/U-b.y)<0||y+u*((rect.bottom+1-H/2)/U-b.y)>v.h
+  }
+ }
  if(cache){
   v.source=texture.image;
   v.occluded=!!v.foreground&&(texture.hasRear??=!!texture.depthMask?.includes(1)); // @beta

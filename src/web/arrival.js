@@ -193,40 +193,66 @@ const arrival=(()=>{
   }catch{window.prompt(tr('link'),url)}
  };
  let resultURL='',shareFile=null,resultPhoto=null,returnFocus=null;
- const result=$('#result'),send=$('#nativeShare');
- function showResult(blob,name,trigger){
-  const photo=face;
+ const result=$('#result'),send=$('#nativeShare'),outside=$('#keepOutside'),download=$('#fileDownload');
+ function setOutput(blob,name){
   const file=new File([blob],name,{type:blob.type});
   const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
    (navigator.maxTouchPoints>1&&navigator.platform==='MacIntel');
   let canShare=false;
   try{canShare=!!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
-  if(resultURL)clearResult();
-  returnFocus=trigger;
-  resultPhoto=photo;
+  if(resultURL)releaseURL();
   resultURL=URL.createObjectURL(blob);
   $('#outputTitle').textContent=tr(name==='完整试戴.png'?'full':name==='圣诞头像.png'?'save':'saveHat');
-  $('#resultImg').src=resultURL;$('#fileDownload').href=resultURL;$('#fileDownload').download=name;
+  $('#resultImg').src=resultURL;download.href=resultURL;download.download=name;
   $('#saveHelp').dataset.hint=$('#saveHelp').textContent=mobile||matchMedia('(pointer:coarse)').matches?tr('saveHelp'):'';
   shareFile=file;send.disabled=false;
   send.hidden=!canShare;
+  outside.setAttribute('aria-checked',name==='完整试戴.png')
+ }
+ function showResult(blob,name,trigger,render){
+  returnFocus=trigger;resultPhoto=face;
+  outside.hidden=!render;outside.disabled=false;
+  setOutput(blob,name);
+  const sizes=new Map([[name,blob]]);
+  outside.onclick=render?async function toggle(){
+   const current=shareFile,expand=outside.getAttribute('aria-checked')!=='true';
+   const target=expand?'完整试戴.png':'圣诞头像.png';
+   outside.disabled=send.disabled=true;
+   download.removeAttribute('href');
+   try{
+    const next=sizes.get(target)||await render(expand);
+    if(current!==shareFile||!result.open||resultPhoto!==face)return;
+    sizes.set(target,next);
+    setOutput(next,target)
+   }catch{
+    if(current===shareFile)$('#saveHelp').textContent=tr('error')
+   }finally{
+    if(outside.onclick===toggle&&result.open){
+     outside.disabled=send.disabled=false;
+     download.href=resultURL
+    }
+   }
+  }:null;
   result.showModal()
  }
  send.onclick=async()=>{
   const file=shareFile;
   if(!file||send.disabled)return;
-  send.disabled=true;
+  send.disabled=outside.disabled=true;
   const help=$('#saveHelp');
   help.textContent=help.dataset.hint;
   try{await navigator.share({files:[file]})}
   catch(e){if(file===shareFile&&e.name!=='AbortError')help.textContent=tr('shareFailed')}
-  finally{if(file===shareFile)send.disabled=false}
+  finally{if(file===shareFile)send.disabled=outside.disabled=false}
  };
  $('#closeResult').onclick=()=>result.close();
+ function releaseURL(){
+  const old=resultURL;setTimeout(()=>URL.revokeObjectURL(old),60000);resultURL=''
+ }
  function clearResult(){
-  resultPhoto=null;
+  resultPhoto=null;outside.onclick=null;
   $('#resultImg').removeAttribute('src');$('#fileDownload').removeAttribute('href');
-  const old=resultURL;setTimeout(()=>URL.revokeObjectURL(old),60000);resultURL='';shareFile=null
+  releaseURL();shareFile=null
  }
  result.onclose=()=>{
   if(result.open)return;
