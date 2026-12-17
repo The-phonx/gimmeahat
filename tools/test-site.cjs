@@ -18,7 +18,8 @@ function build(){
  const snapshot=fs.mkdtempSync(path.join(out,'build-'));
  const tar=path.join(snapshot,'source.tar');
  run('git',['archive','--format=tar','-o',tar,commit,'src/studio','assets/sample.jpg','src/web']);
- run('tar',['-xf',tar,'-C',snapshot]);
+ // Git for Windows ships GNU tar, which interprets C: as a remote host.
+ run('tar',['-xf','source.tar'],{cwd:snapshot});
  const buildWeb=require(path.join(snapshot,'src/web/build.cjs'));
  const files=[];
  for(const channel of previewOnly?['preview']:['preview','beta']){
