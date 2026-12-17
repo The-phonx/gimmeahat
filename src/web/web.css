@@ -120,7 +120,7 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
 #importImage:focus-visible::before{border-color:#74787e}
 .importOnly #socialImports{
  position:absolute;top:calc(50% + var(--hint-half) + clamp(12px,3dvh,22px));left:50%;transform:translateX(-50%);
- display:grid;gap:6px;width:min(188px,72vw)
+ display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(188px,72vw)
 }
 #socialImports>a{
  display:grid;place-items:center;height:38px;border-radius:9px;color:white;
@@ -128,11 +128,15 @@ dialog::backdrop{background:rgba(23,27,32,.56)}
 }
 #discordImport{background:#5865f2}
 #discordImport svg{width:26px;height:21px}
+#telegramImport{background:#229ed9}
+#telegramImport svg{width:24px;height:24px}
+@media(pointer:coarse){#socialImports>a{height:44px}}
 #socialImports>a:active{scale:.97}
 #backToEdit{position:absolute;z-index:1;top:calc(var(--rim) + 12px);left:calc(var(--rim) + 12px);width:44px;height:44px;border-radius:50%}
 #backToEdit svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
 @media(hover:hover){
  .importOnly #discordImport:hover{background:#4653db}
+ .importOnly #telegramImport:hover{background:#1685bf}
  #backToEdit:hover{background:var(--soft)}
 }
 .importOnly #arrivalStatus{position:absolute;bottom:calc(50% + var(--hint-half) + 12px);left:5%;width:90%;text-align:center;pointer-events:none}

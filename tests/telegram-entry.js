@@ -8,6 +8,7 @@ async page=>{
   const ctx=await page.context().browser().newContext();
   try{
    const t=await ctx.newPage(), calls=[];
+   await t.setViewportSize({width:path?375:1280,height:path?667:720});
    t.setDefaultTimeout(5000);
    await t.route('**/*',r=>{
     const req=r.request();
@@ -19,6 +20,21 @@ async page=>{
     }
     return r.abort();
    });
+   if(action==='mini'){
+    await t.goto(root+path);
+    const tg=t.locator('#telegramImport'),dc=t.locator('#discordImport');
+    await tg.waitFor({state:'visible'});
+    const a=await dc.boundingBox(),b=await tg.boundingBox();
+    if(!a||!b||a.y!==b.y||a.x+a.width>=b.x||b.x+b.width>t.viewportSize().width||
+     await tg.getAttribute('href')!=='https://t.me/GimmeAHatBot?startapp'||
+     await tg.getAttribute('target')!=='_blank')throw Error('Telegram import layout or link');
+    await ctx.route('https://t.me/**',r=>r.fulfill({contentType:'text/html',body:'Mock Telegram'}));
+    const [popup]=await Promise.all([t.waitForEvent('popup'),tg.click()]);
+    if(popup.url()!=='https://t.me/GimmeAHatBot?startapp')throw Error('Wrong Mini App');
+    await popup.close();
+    await t.locator('#importImage').click({trial:true});
+    await t.goto('about:blank');
+   }
    await t.goto(root+path+entry);
    if(action==='mini')await t.waitForFunction(()=>custom&&face.naturalWidth===495&&!!view?.sprite&&!document.body.matches('.arriving,.looking,.importOnly'));
    else await t.locator('body:not(.looking) #importImage').waitFor({state:'visible'});
