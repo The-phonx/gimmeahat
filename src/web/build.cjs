@@ -11,7 +11,7 @@ const demo='data:image/svg+xml;base64,'+Buffer.from(read('bear.svg')).toString('
 replace(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/,demo);
 replace('original.circumference=100;', 'Object.assign(original,{circumference:100,x:.47,y:.345,size:51});');
 replace('<link rel="icon" href="data:,">',[
- '<meta name="description" content="给头像戴顶红白圣诞帽。选图、输入公开账号或从截图提取头像，在图上调整位置和方向，原尺寸保存。">',
+ '<meta name="description" content="给头像戴顶红白圣诞帽。选图、换帽子，在图上调整位置和方向，原尺寸保存。">',
  '<meta name="referrer" content="no-referrer">',
  '<link rel="canonical" href="https://dazezhang.com/santa/">',
  '<meta property="og:type" content="website">',
@@ -42,7 +42,7 @@ replace("if(file&&!/^image\\/(jpeg|png|webp|avif|bmp)$/.test(file.type)){toast('
 replace('custom=!restore;matched=info;', 'custom=!restore;matched=info;arrival.remember(file,source);\n  if(arrival.visible())arrival.leave();');
 replace("if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')","if(file&&min(face.naturalWidth,face.naturalHeight)<320)toast('分辨率较低，可换原图');\n  else if(source==='备用头像')toast('未取得大图，已用备用尺寸');\n  else if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')");
 replace('const url=URL.createObjectURL(blob),a=document.createElement(\'a\');',[
- 'if((matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))&&typeof $("#result").showModal==="function"){',
+ 'if(!arrival.directEditor&&(matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))&&typeof $("#result").showModal==="function"){',
  '   arrival.showResult(blob,full?"完整试戴.png":withFace?"圣诞头像.png":"红白圣诞帽.png");return',
  '  }',
  "  const url=URL.createObjectURL(blob),a=document.createElement('a');"

@@ -83,8 +83,12 @@ const arrival=(()=>{
  };
  for(const [key,p] of Object.entries(platforms))picker.add(new Option(p.name,key));
  const discordEntry=discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord');
+ // Keep the production draft database selected at startup, then show the
+ // same editor as the regular preview before the browser paints.
+ const directEditor=!discordEntry&&!new URLSearchParams(location.search).has('import');
  picker.value=discordEntry?'discord':'';
- body.classList.toggle('importOnly',!discordEntry);
+ if(directEditor)body.classList.remove('arriving','looking');
+ else body.classList.toggle('importOnly',!discordEntry);
  $('#trySample').innerHTML=icon('hat');
  $('#importImage').onclick=()=>$('#upload').click();
  present();picker.onchange=()=>{
@@ -99,6 +103,7 @@ const arrival=(()=>{
  back.onclick=()=>{++seq;leave();$('#load').focus({preventScroll:true})};
  $('#load').onclick=()=>{
   if(busy)return;
+  if(directEditor){$('#upload').click();return}
   body.classList.add('importOnly');
   enter();back.hidden=false;labelControl(back,tr('back'));
   $('#importImage').focus({preventScroll:true})
@@ -226,7 +231,7 @@ const arrival=(()=>{
  }
  async function initialize(selected=false){
   if(!selected&&!discordEntry){
-   if(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)await draft.restore();
+   if(directEditor&&!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)await draft.restore();
    body.classList.remove('looking');return
   }
   const key=picker.value,platform=platforms[key];
@@ -280,5 +285,5 @@ const arrival=(()=>{
   }
  }
  queueMicrotask(initialize);
- return {enter,leave,visible,stop,say,fromClipboard,showResult,remember,describe}
+ return {enter,leave,visible,stop,say,fromClipboard,showResult,remember,describe,directEditor}
 })();

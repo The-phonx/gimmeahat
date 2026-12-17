@@ -1,0 +1,57 @@
+// Run with playwright-cli run-code --filename tests/production.js.
+// The production URL uses the local build unless the caller explicitly selects live.
+async page=>{
+ const local=true;
+ const root='https://dazezhang.com/santa/', results=[],errors=[];
+ for(const preview of [true,false]){
+  const ctx=await page.context().browser().newContext({viewport:{width:390,height:844},locale:'zh-CN',isMobile:true,hasTouch:true});
+  try{
+   const t=await ctx.newPage();
+   t.setDefaultTimeout(8000);
+   t.on('pageerror',e=>errors.push(e.message));
+   await t.addInitScript(()=>{let seed=777;Math.random=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)});
+   if(local&&!preview)await t.route(root+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:'dist/web/index.html',contentType:'text/html'}):r.continue());
+   const url=root+(preview?'test/':'');
+   await t.goto(url);
+   await t.waitForFunction(()=>!!view?.sprite);
+   const ui=await t.evaluate(()=>({
+    direct:!document.body.matches('.arriving,.looking,.importOnly')&&!custom,
+    controls:!!document.querySelector('#testNav'),
+    fit:document.documentElement.scrollWidth<=innerWidth,
+    head:!!document.querySelector('#headTab'),worker:rasterQueue.available,
+    box:['load','save','holder','random'].map(id=>{const {width,height}=document.getElementById(id).getBoundingClientRect();return [width,height]})
+   }));
+   if(!ui.direct||ui.controls!==preview||ui.head||!ui.worker||!ui.fit)throw Error(JSON.stringify(ui));
+   const ready=t.waitForEvent('filechooser');
+   await t.locator('#load').tap();
+   await (await ready).setFiles('assets/sample.jpg');
+   await t.waitForFunction(()=>custom&&face.naturalWidth===495&&!!view?.sprite);
+   await t.waitForTimeout(900);
+   await t.locator('#random').tap();
+   const download=t.waitForEvent('download');
+   await t.locator('#save').tap();
+   const png=await download;
+   if(await png.failure())throw Error('Failed download');
+   const file='output/playwright/production-'+(preview?'preview':local?'candidate':'live')+'.png';
+   await png.saveAs(file);
+   const before=await t.evaluate(()=>JSON.stringify(s));
+   await t.reload();
+   await t.waitForFunction(()=>custom&&!!view?.sprite);
+   if(before!==await t.evaluate(()=>JSON.stringify(s)))throw Error('Draft mismatch');
+   results.push({preview,...ui,download:png.suggestedFilename()});
+   if(!preview){
+    const social=await ctx.newPage();
+    social.setDefaultTimeout(6500);
+    if(local)await social.route(root+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:'dist/web/index.html',contentType:'text/html'}):r.continue());
+    await social.goto(root+'?import');
+    await social.locator('#importImage').waitFor({state:'visible'});
+    await social.route(root+'discord.php',r=>r.fulfill({status:204}));
+    await social.goto(root+'?connect=discord');
+    await social.waitForFunction(()=>!document.body.classList.contains('looking')&&document.querySelector('#platform').value==='discord'&&!!document.querySelector('#arrivalStatus').title);
+    results.push('Legacy import and Discord unavailable state passed');
+   }
+  }finally{await ctx.close()}
+ }
+ if(errors.length)throw Error(errors.join(' | '));
+ return results
+}
