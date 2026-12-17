@@ -91,7 +91,9 @@ const arrival=(()=>{
  // Test pages are static and never initiate production authorization.
  const testPage=!!$('#testNav');
  const discordEntry=!testPage&&(discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord'));
- picker.value=discordEntry?'discord':'';
+ const telegramEntry=!testPage&&!discordEntry&&!socialFlow.malformed&&socialFlow.force==='telegram'
+  &&(socialFlow.native==='telegram'||socialFlow.explicit==='telegram');
+ picker.value=discordEntry?'discord':telegramEntry?'telegram':'';
  body.classList.toggle('importOnly',!discordEntry);
  $('#importImage').onclick=()=>$('#upload').click();
  present();picker.onchange=()=>{
@@ -228,7 +230,7 @@ const arrival=(()=>{
   }catch{}
  }
  async function initialize(selected=false){
-  if(!selected&&!discordEntry){
+  if(!selected&&!discordEntry&&!telegramEntry){
    if(testPage||(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed))await draft.restore();
    body.classList.remove('looking');return
   }
