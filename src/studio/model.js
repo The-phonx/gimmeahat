@@ -292,6 +292,9 @@ function mesh(s,quick){
   };
  });
  const {w:A,t:B,R}=q0,[x,y,z]=pomCenter;
+ // Both preview meshes and the final fibres use the same per-hat phases.
+ // A missing seed preserves the original pattern in older drafts.
+ const furSeed=s.furSeed??0,tuftPhase=TAU*furSeed/4294967296,twist=TAU*(furSeed&65535)/65536;
  const worn=useHead(s)&&s.pitch<0,az=s.yaw*rad;
  const tangent=Math.atan2(.80*sin(az),.922*cos(az));
  const cap=(.114+A*.56)/q0.fit;
@@ -310,9 +313,9 @@ function mesh(s,quick){
     edge=sqrt(max(0,1-d*d));a=tangent+phi;
    }
    let u=a+.018*sin(5*a)-.015*sn;
-   let big=sin(12*u+.63*sn+.94*cos(3*u))*.51+cos(17*u-1.9*sn+1.4*cos(9*u))*.28+sin(7*u+.46)*.21;
+   let big=sin(12*u+.63*sn+.94*cos(3*u)+tuftPhase)*.51+cos(17*u-1.9*sn+1.4*cos(9*u)+twist)*.28+sin(7*u+.46-tuftPhase)*.21;
    let puff=1-F*(.59-.41*big)**2*styleMix(s.style,.293,.285,.31);
-   let small=(cos(24*u+.5*sn+cos(9*u))+sin(18*u+2*sn+1.4))*F;
+   let small=(cos(24*u+.5*sn+cos(9*u)+twist)+sin(18*u+2*sn+1.4-tuftPhase))*F;
    let f=puff+napWeight*(.021*small+.016*F*sin(33*u+1.71*sin(v*2)+sin(5*u)));
    let pinch=F*mix(.016,.003,drawn)*(cos(21*u+1.3*sn)+.53*sin(28*u-sn));
    let dr=r*f+pinch*.4,dy=h*f+pinch;
@@ -331,7 +334,7 @@ function mesh(s,quick){
   let u=(t-.5)*(PI-.0002),b=cos(u),h=sin(u);
   return a=>{
    let i=b*cos(a),k=b*sin(a);
-   let tuft=.48*sin(6*i+2*k)*cos(5*h-2*i)+.37*cos(7*k+3*h)*sin(5*i-3*k)+.15*cos(11*h+4*k)*cos(9*i);
+   let tuft=.48*sin(6*i+2*k+tuftPhase)*cos(5*h-2*i)+.37*cos(7*k+3*h+twist)*sin(5*i-3*k)+.15*cos(11*h+4*k-tuftPhase)*cos(9*i);
    tuft+=napWeight*(.118*sin(14*i+9*k-5*h)*cos(10*k+8*h)+.071*cos(17*h+11*k+6*i));
    let r=R*(1+tuft*F*styleMix(s.style,.120,.16,.19));
    if(pile)r=mix(r,R*(1.035+tuft*mix(.029,.09,drawn)),pile);
@@ -342,8 +345,9 @@ function mesh(s,quick){
  // Only the fine outer hairs need a second pass. Keep the continuous
  // undercoat in the mesh so the silhouette also works while dragging.
  if(F>0&&napWeight&&!quick){
-  parts[1].coat={illuminate,sample:cuff,place:P,span:worn?PI+2*reach:TAU,start:worn?tangent-reach:0,cap,worn,radius:B};
-  parts[2].coat={illuminate,sample:ball,place:P,span:TAU,start:0,radius:R};
+  const coat={illuminate,place:P,furSeed,tuftPhase,twist};
+  parts[1].coat={...coat,sample:cuff,span:worn?PI+2*reach:TAU,start:worn?tangent-reach:0,cap,worn,radius:B};
+  parts[2].coat={...coat,sample:ball,span:TAU,start:0,radius:R};
  }
  return parts;
 }
@@ -351,7 +355,8 @@ function mesh(s,quick){
 // comb direction is shared by neighbours. Only a few tips leave the core.
 function brushPile(part,W,H,x0,y0,scale,zbuf,mask,rgba,pile){
  const {sample,place,start,span,worn,cap,radius}=part.coat,pom=part.id===2;
- let seed=88333+part.id;
+ const {furSeed,tuftPhase,twist}=part.coat;
+ let seed=(88333+part.id)^furSeed;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const count=Math.round(clamp(scale*187,10500,99000)*(pom?.21*(radius/.31)**1.35:1));
  const height=pile*(pom?min(.126,radius*.38):min(.155,.094+.21*radius));
@@ -373,8 +378,8 @@ function brushPile(part,W,H,x0,y0,scale,zbuf,mask,rgba,pile){
   const side=place(-sa,0,ca),up=place(-ca*sb,cb,-sa*sb);
   // Neighbouring fibres curl together. Anchor the swirls to the surface
   // so turning the hat carries each lock with it, including at the poles.
-  const phase=pom?12*ca*cb+6*sb:24*a+2*sb;
-  const wave=pom?11*sa*cb-8*sb:11*a-4*sb;
+  const phase=(pom?12*ca*cb+6*sb:24*a+2*sb)+tuftPhase;
+  const wave=(pom?11*sa*cb-8*sb:11*a-4*sb)+twist;
   const group=sin(phase+1.6*cos(wave))+.42*cos(2*wave+sb);
   const lock=cos(2*phase+1.8*sin(wave)+cb);
   // The underside is pressed against the forehead.
@@ -492,6 +497,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
   for(let n=0;n<woolTable.length;n++)woolTable[n]=((seed=Math.imul(seed,16807)>>>0)/4294967296)-.5;
  }
  const table=woolTable;
+ const woolX=(s.furSeed>>>24),woolY=(s.furSeed>>>8)&255;
  function wool(x,y){
   let a=floor(x),b=floor(y),fx=x-a,fy=y-b;
   fx*=fx*(3-2*fx);fy*=fy*(3-2*fy);
@@ -539,7 +545,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
   for(let k=0;k<mask.length;k++){
    let ix=k%W,iy=floor(k/W),x=(ix-x0)/scale,y=(iy-y0)/scale;
    if(ids[k]<2&&lightMask[k]<.01)continue;
-   let u=15*(x+.3*y),v=15*(y-.3*x);
+   let u=15*(x+.3*y)+woolX,v=15*(y-.3*x)+woolY;
    let a=wool(u,v),b=wool(v,u);
    let dx=scale*F*napWeight*(1-.55*pile)*(.024*a+.017*wool(u*3+b,v*2.5)+.008*wool(u*10,v*7));
    let dy=scale*F*napWeight*(1-.55*pile)*(.024*b+.026*wool(v*2.3,u*3+a)+.010*wool(v*7,u*10));
@@ -591,7 +597,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
    const cel=.57+.22*band(t,.42-.18*flat)+.21*band(t,.56-.16*flat);
    if(plush){
     let x=(k%W-x0)/scale,y=(floor(k/W)-y0)/scale;
-    let u=9*(x+.26*y),v=9*(y-.26*x);
+    let u=9*(x+.26*y)+woolX,v=9*(y-.26*x)+woolY;
     let warp=wool(u*.93,v*.82),bend=wool(v*.84,u*.7);
     let p=u+warp*.68,q=v+bend*.58;
     // Overlapping, soft groups of wool. No spots or free floating hairs.

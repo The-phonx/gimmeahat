@@ -81,6 +81,10 @@ function randomLight(state){
  for(let a=-68;a<=68;a++)if(Math.abs(a-(state.lightAngle??-33))>=18)angles.push(a);
  return {lightAngle:angles[floor(hatRandom()*angles.length)],lightPower:85+floor(hatRandom()*24)}
 }
+// Advance the coarse tuft pattern by at least a quarter turn on each roll.
+function randomFur(previous=0){
+ return (previous+0x40000000+floor(hatRandom()*0x80000000))>>>0
+}
 function randomHat(state){
- return {...randomLight(state),cut:randomFolds(state.cut)}
+ return {...randomLight(state),cut:randomFolds(state.cut),furSeed:randomFur(state.furSeed)}
 }

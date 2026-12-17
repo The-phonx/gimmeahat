@@ -51,7 +51,7 @@ function toast(message){
 original.circumference=100;
 Object.assign(original,{headMode:'auto',headWidth:100,headHeight:100,headX:0,headY:0}); // @beta
 function initial(){
- return {...original,...(custom?{x:.5,y:.29,size:41}:{}),auto:false,manual:0,body:null,
+ return {...original,...(custom?{x:.5,y:.29,size:41}:{}),auto:false,manual:0,body:null,furSeed:0,
   lightAngle:-33,lightPower:100,foldDepth:100,foldWidth:100,cut:drawPattern(0,()=>.5)}
 }
 s={...initial(),...randomHat({})};
@@ -142,7 +142,7 @@ for(const [key,lo,hi,group='details'] of rangeDefs){
  line.innerHTML='<label for="'+key+'" data-text="'+key+'"></label><input id="'+key+'" type="range" min="'+lo+'" max="'+hi+'"><output for="'+key+'"></output>';
  const el=line.querySelector('input'),out=line.querySelector('output');
  const grid=$('#'+group);
- grid.insertBefore(line,grid.querySelector('button'));
+ grid.insertBefore(line,grid.querySelector(':scope > button'));
  ranges.push({el,out,key});
  el.addEventListener('input',()=>{
   start();
@@ -150,6 +150,12 @@ for(const [key,lo,hi,group='details'] of rangeDefs){
   update(true)
  });
  el.onchange=el.onblur=()=>{finish();update()};
+ if(key==='fur'){
+  const dice=document.createElement('button');
+  dice.id='rerollFur';dice.innerHTML=icon('dice');
+  dice.onclick=()=>change(()=>s.furSeed=randomFur(s.furSeed),true);
+  line.insertBefore(dice,out)
+ }
  if(key==='patina'){
   const match=document.createElement('button');match.id='match';match.dataset.text='autoLabel';match.className='switch';match.setAttribute('role','switch');match.setAttribute('aria-label','自动匹配包浆');match.title='自动匹配包浆';
   match.onclick=()=>{if(matched.level==null){toast('无法估算压缩程度，请手动调整');return}change(()=>s.auto=!s.auto)};
@@ -191,7 +197,7 @@ styleRange.onchange=styleRange.onblur=()=>{finish();update()};
 let lastThumbKey='';
 function renderThumbs(){
  if(panel!=='library')return;
- const finishParams={body:s.body,lightAngle:s.lightAngle,lightPower:s.lightPower,foldDepth:s.foldDepth,foldWidth:s.foldWidth};
+ const finishParams={body:s.body,furSeed:s.furSeed,lightAngle:s.lightAngle,lightPower:s.lightPower,foldDepth:s.foldDepth,foldWidth:s.foldWidth};
  const key=JSON.stringify([finishParams,s.style,s.len,s.band,s.fur,s.pom,s.mirror,s.cut,s.circumference,matched.ink]);
  if(key===lastThumbKey)return;
  lastThumbKey=key;
@@ -305,6 +311,7 @@ function controls(){
  styleRange.setAttribute('aria-valuetext',s.style===lo?label(lo):label(lo)+' → '+label(lo+1)+' '+Math.round((s.style-lo)*100)+'%');
  looks.forEach((button,i)=>button.setAttribute('aria-pressed',i===s.style));
  $('#virtualHead').setAttribute('aria-checked',s.virtualHead);
+ $('#rerollFur').disabled=s.fur===0;
  syncHeadPanel(view); // @beta
  $('#match').hidden=!avatar;
  $('#match').setAttribute('aria-checked',avatar&&s.auto&&matched.level!==null);
