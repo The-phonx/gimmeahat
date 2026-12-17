@@ -36,7 +36,13 @@ const glyphs={
  back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',check:'M5 12l5 5L20 6',
  hat:'M3 14Q5 5 12 4q6 0 8 7M14 9l2 5M5 14h10q2 0 2 2v2q0 2-2 2H4q-2 0-2-2v-2q0-2 3-2ZM22 13.5a2.4 2.4 0 11-4.8 0 2.4 2.4 0 114.8 0Z'
 };
-function icon(id){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyphs[id]+'"/></svg>'}
+function icon(id){
+ if(id==='image'){
+  const mark=$('#importImage svg');
+  if(mark)return mark.outerHTML
+ }
+ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyphs[id]+'"/></svg>'
+}
 $$('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon));
 const body=document.body,card=$('#card'),holder=$('#holder'),preview=$('#preview');
 let face=$('#face');
