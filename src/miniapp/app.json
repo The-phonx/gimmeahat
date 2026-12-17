@@ -1,0 +1,4 @@
+{
+  "pages": ["pages/avatar/index"],
+  "window": {"navigationBarTitleText": "圣诞帽工坊","navigationBarBackgroundColor": "#ffffff","navigationBarTextStyle": "black"}
+}

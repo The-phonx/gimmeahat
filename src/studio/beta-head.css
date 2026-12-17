@@ -1,0 +1,8 @@
+#headSettings button{grid-row:1;border-radius:18px;background:var(--soft);font-size:13px;min-height:32px}
+#headSettings button[aria-pressed=true]{background:var(--ink);color:white}
+#headStatus{grid-column:1/-1;text-align:center}
+#headGuide{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:1.5px dashed #0877bf;box-shadow:0 0 0 1px #ffffffbd;background:#0877bf12;pointer-events:none}
+@container (max-width:390px){
+ #parameterTabs{gap:8px}
+ #parameters #reset span{display:none}
+}

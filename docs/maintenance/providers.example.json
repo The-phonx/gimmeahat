@@ -1,0 +1,40 @@
+{
+  "telegram": {
+    "active": false,
+    "id": "",
+    "secret": "",
+    "bot_id": "",
+    "bot_name": "",
+    "mini_name": ""
+  },
+  "wechat": {
+    "active": false,
+    "id": "",
+    "secret": ""
+  },
+  "douyin": {
+    "active": false,
+    "id": "",
+    "secret": ""
+  },
+  "xhs": {
+    "active": false,
+    "id": "",
+    "secret": ""
+  },
+  "tiktok": {
+    "active": false,
+    "id": "",
+    "secret": ""
+  },
+  "facebook": {
+    "active": false,
+    "id": "",
+    "secret": ""
+  },
+  "qq": {
+    "active": false,
+    "id": "",
+    "secret": ""
+  }
+}

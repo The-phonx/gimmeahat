@@ -1,0 +1,494 @@
+{
+  "browser": "local Chromium",
+  "viewport": [
+    390,
+    844
+  ],
+  "seed": 777,
+  "beforeBuildSHA256": "201e5f82862ea3f0539672fb29312781deefecb8ff891aa3ee4ba53ceaff89da",
+  "afterBuildSHA256": "86d7a63bd9800eb52bfa8fbc6447b801b089df718e78707e1104af7f96871fa8",
+  "before": [
+    {
+      "first": 145.8,
+      "sharp": 314.8,
+      "blocks": [
+        79
+      ],
+      "worker": true,
+      "import": [
+        50,
+        277.6
+      ],
+      "width": 495,
+      "preview": "fbeee55625990a2b",
+      "thumbs": [
+        "a245c61b6095ec50",
+        "907a8a79606ee303",
+        "f6b36fafa9674067",
+        "99c7b29fe7cd44c6",
+        "d637acdc50d4ebe6",
+        "b4d42e060421b4af",
+        "94ff2cf2ab1d0856",
+        "814980defa4ece77",
+        "2ae5c3086997b162"
+      ],
+      "single": {
+        "move": 0.56,
+        "turn": 12.158
+      },
+      "save": [
+        19.4,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "full": [
+        20.5,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "random": [
+        13.2,
+        153.7
+      ],
+      "double": {
+        "move": 0.907,
+        "turn": 8.592
+      },
+      "twoPNG": [
+        40.4,
+        495,
+        495,
+        "7b7827b761e63802"
+      ],
+      "patina": [
+        25.9,
+        560,
+        635,
+        "dd544ac4720bafd1"
+      ],
+      "multiPreview": "bad55c1ce5015a32",
+      "instant": [
+        635.5,
+        495,
+        495,
+        "543d8b4c26f9da03"
+      ],
+      "burst": [
+        782.5,
+        495,
+        495,
+        "fbbbe64371498abc"
+      ],
+      "preset": [
+        427.2,
+        495,
+        495,
+        "b64a4b0081347f51"
+      ]
+    },
+    {
+      "first": 177.9,
+      "sharp": 355.2,
+      "blocks": [
+        94
+      ],
+      "worker": true,
+      "import": [
+        46,
+        239.9
+      ],
+      "width": 495,
+      "preview": "fbeee55625990a2b",
+      "thumbs": [
+        "a245c61b6095ec50",
+        "907a8a79606ee303",
+        "f6b36fafa9674067",
+        "99c7b29fe7cd44c6",
+        "d637acdc50d4ebe6",
+        "b4d42e060421b4af",
+        "94ff2cf2ab1d0856",
+        "814980defa4ece77",
+        "2ae5c3086997b162"
+      ],
+      "single": {
+        "move": 0.503,
+        "turn": 10.367
+      },
+      "save": [
+        21.2,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "full": [
+        17.4,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "random": [
+        15.3,
+        160
+      ],
+      "double": {
+        "move": 0.743,
+        "turn": 6.85
+      },
+      "twoPNG": [
+        41,
+        495,
+        495,
+        "7b7827b761e63802"
+      ],
+      "patina": [
+        26.2,
+        560,
+        635,
+        "dd544ac4720bafd1"
+      ],
+      "multiPreview": "bad55c1ce5015a32",
+      "instant": [
+        592.8,
+        495,
+        495,
+        "543d8b4c26f9da03"
+      ],
+      "burst": [
+        937.1,
+        495,
+        495,
+        "fbbbe64371498abc"
+      ],
+      "preset": [
+        218.3,
+        495,
+        495,
+        "b64a4b0081347f51"
+      ]
+    },
+    {
+      "first": 147,
+      "sharp": 309.7,
+      "blocks": [
+        81
+      ],
+      "worker": true,
+      "import": [
+        40,
+        225.2
+      ],
+      "width": 495,
+      "preview": "fbeee55625990a2b",
+      "thumbs": [
+        "a245c61b6095ec50",
+        "907a8a79606ee303",
+        "f6b36fafa9674067",
+        "99c7b29fe7cd44c6",
+        "d637acdc50d4ebe6",
+        "b4d42e060421b4af",
+        "94ff2cf2ab1d0856",
+        "814980defa4ece77",
+        "2ae5c3086997b162"
+      ],
+      "single": {
+        "move": 0.39,
+        "turn": 10.983
+      },
+      "save": [
+        22,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "full": [
+        16.6,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "random": [
+        12.1,
+        106.6
+      ],
+      "double": {
+        "move": 0.583,
+        "turn": 6.75
+      },
+      "twoPNG": [
+        36.6,
+        495,
+        495,
+        "7b7827b761e63802"
+      ],
+      "patina": [
+        22.5,
+        560,
+        635,
+        "dd544ac4720bafd1"
+      ],
+      "multiPreview": "bad55c1ce5015a32",
+      "instant": [
+        577.3,
+        495,
+        495,
+        "543d8b4c26f9da03"
+      ],
+      "burst": [
+        706.1,
+        495,
+        495,
+        "fbbbe64371498abc"
+      ],
+      "preset": [
+        314.3,
+        495,
+        495,
+        "b64a4b0081347f51"
+      ]
+    }
+  ],
+  "after": [
+    {
+      "first": 164.8,
+      "sharp": 352.4,
+      "blocks": [
+        90
+      ],
+      "worker": true,
+      "import": [
+        43.9,
+        269.1
+      ],
+      "width": 495,
+      "preview": "fbeee55625990a2b",
+      "thumbs": [
+        "a245c61b6095ec50",
+        "907a8a79606ee303",
+        "f6b36fafa9674067",
+        "99c7b29fe7cd44c6",
+        "d637acdc50d4ebe6",
+        "b4d42e060421b4af",
+        "94ff2cf2ab1d0856",
+        "814980defa4ece77",
+        "2ae5c3086997b162"
+      ],
+      "single": {
+        "move": 0.63,
+        "turn": 0.117
+      },
+      "save": [
+        24.1,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "full": [
+        16.7,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "random": [
+        16.2,
+        173.2
+      ],
+      "double": {
+        "move": 0.643,
+        "turn": 0.092
+      },
+      "twoPNG": [
+        32,
+        495,
+        495,
+        "7b7827b761e63802"
+      ],
+      "patina": [
+        27.9,
+        560,
+        635,
+        "dd544ac4720bafd1"
+      ],
+      "multiPreview": "bad55c1ce5015a32",
+      "instant": [
+        34.7,
+        495,
+        495,
+        "543d8b4c26f9da03"
+      ],
+      "burst": [
+        695.3,
+        495,
+        495,
+        "fbbbe64371498abc"
+      ],
+      "preset": [
+        21.5,
+        495,
+        495,
+        "b64a4b0081347f51"
+      ]
+    },
+    {
+      "first": 159.3,
+      "sharp": 366.8,
+      "blocks": [
+        87
+      ],
+      "worker": true,
+      "import": [
+        47.3,
+        232.7
+      ],
+      "width": 495,
+      "preview": "fbeee55625990a2b",
+      "thumbs": [
+        "a245c61b6095ec50",
+        "907a8a79606ee303",
+        "f6b36fafa9674067",
+        "99c7b29fe7cd44c6",
+        "d637acdc50d4ebe6",
+        "b4d42e060421b4af",
+        "94ff2cf2ab1d0856",
+        "814980defa4ece77",
+        "2ae5c3086997b162"
+      ],
+      "single": {
+        "move": 0.793,
+        "turn": 0.142
+      },
+      "save": [
+        19,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "full": [
+        15,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "random": [
+        21.8,
+        145
+      ],
+      "double": {
+        "move": 1.067,
+        "turn": 0.158
+      },
+      "twoPNG": [
+        37.6,
+        495,
+        495,
+        "7b7827b761e63802"
+      ],
+      "patina": [
+        25.6,
+        560,
+        635,
+        "dd544ac4720bafd1"
+      ],
+      "multiPreview": "bad55c1ce5015a32",
+      "instant": [
+        31.9,
+        495,
+        495,
+        "543d8b4c26f9da03"
+      ],
+      "burst": [
+        739.1,
+        495,
+        495,
+        "fbbbe64371498abc"
+      ],
+      "preset": [
+        37,
+        495,
+        495,
+        "b64a4b0081347f51"
+      ]
+    },
+    {
+      "first": 167.1,
+      "sharp": 345.6,
+      "blocks": [
+        97
+      ],
+      "worker": true,
+      "import": [
+        41.6,
+        154.4
+      ],
+      "width": 495,
+      "preview": "fbeee55625990a2b",
+      "thumbs": [
+        "a245c61b6095ec50",
+        "907a8a79606ee303",
+        "f6b36fafa9674067",
+        "99c7b29fe7cd44c6",
+        "d637acdc50d4ebe6",
+        "b4d42e060421b4af",
+        "94ff2cf2ab1d0856",
+        "814980defa4ece77",
+        "2ae5c3086997b162"
+      ],
+      "single": {
+        "move": 0.643,
+        "turn": 0.133
+      },
+      "save": [
+        20.9,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "full": [
+        19.9,
+        495,
+        495,
+        "e2bce3f2976244f9"
+      ],
+      "random": [
+        13.1,
+        108.4
+      ],
+      "double": {
+        "move": 0.963,
+        "turn": 0.133
+      },
+      "twoPNG": [
+        38.3,
+        495,
+        495,
+        "7b7827b761e63802"
+      ],
+      "patina": [
+        24,
+        560,
+        635,
+        "dd544ac4720bafd1"
+      ],
+      "multiPreview": "bad55c1ce5015a32",
+      "instant": [
+        34.2,
+        495,
+        495,
+        "543d8b4c26f9da03"
+      ],
+      "burst": [
+        602.2,
+        495,
+        495,
+        "fbbbe64371498abc"
+      ],
+      "preset": [
+        30.2,
+        495,
+        495,
+        "b64a4b0081347f51"
+      ]
+    }
+  ]
+}

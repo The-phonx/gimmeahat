@@ -1,0 +1,16 @@
+<dialog id="crop" aria-labelledby="cropTitle">
+ <div class="dialoghead"><h2 id="cropTitle">框出头像</h2><button id="cancelCrop">取消</button></div>
+ <p id="cropHint" hidden>点按或拖动选框，拖四角调整大小。</p>
+ <div class="cropBox"><canvas id="cropScreen" tabindex="0" aria-label="移动裁剪框，方向键微调，加减键调整大小" aria-describedby="cropHint"></canvas></div>
+ <div id="cropActions">
+  <canvas width="140" height="140" id="cutPreview" role="img" aria-label="头像预览"></canvas>
+  <div><button id="shrink" aria-label="缩小选框">−</button><button id="enlarge" aria-label="放大选框">＋</button></div>
+  <button id="cut" class="dark">使用头像</button>
+ </div>
+</dialog>
+<dialog id="result" aria-labelledby="outputTitle">
+ <div class="dialoghead"><h2 id="outputTitle">保存头像</h2><button id="closeResult">完成</button></div>
+ <img id="resultImg" alt="长按保存成品">
+ <p id="saveHelp" role="status"></p>
+ <div class="entryrow"><a id="fileDownload">下载图片</a><button id="nativeShare" class="dark" hidden>分享图片</button></div>
+</dialog>

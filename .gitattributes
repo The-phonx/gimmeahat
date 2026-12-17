@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.webp binary
+*.zip binary
+*.sha256 -text
+src/studio/model.js -text
+dist/** -text

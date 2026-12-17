@@ -1,0 +1,58 @@
+const fs=require('node:fs'),path=require('node:path');
+process.chdir(__dirname);
+const read=f=>fs.readFileSync(f,'utf8');
+let page=read('../../dist/SantaStudio.html');
+if(page.includes('clothContacts'))throw Error('Unexpected baseline');
+function replace(a,b){
+ if(typeof a==='string'?(page.split(a).length!==2):!a.test(page))throw Error('Baseline not matched '+a);
+ page=page.replace(a,()=>b);
+}
+const demo='data:image/svg+xml;base64,'+Buffer.from(read('bear.svg')).toString('base64');
+replace(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/,demo);
+replace('original.circumference=100;', 'Object.assign(original,{circumference:100,x:.47,y:.345,size:51});');
+replace('<link rel="icon" href="data:,">',[
+ '<meta name="description" content="给头像戴顶红白圣诞帽。选图、输入公开账号或从截图提取头像，在图上调整位置和方向，原尺寸保存。">',
+ '<meta name="referrer" content="no-referrer">',
+ '<link rel="canonical" href="https://dazezhang.com/santa/">',
+ '<meta property="og:type" content="website">',
+ '<meta property="og:title" content="gimmeahat">',
+ '<meta property="og:description" content="给你的头像戴顶圣诞帽。挑样式、调方向，试试哪顶最适合你。">',
+ '<meta property="og:url" content="https://dazezhang.com/santa/">',
+ '<meta property="og:image" content="https://dazezhang.com/santa/preview.png">',
+ '<meta property="og:image:alt" content="戴着红白圣诞帽的小熊">',
+ '<meta name="twitter:card" content="summary">',
+ '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23ea3433%22 d=%22M3 24Q11-9 29 16Q22 11 20 24Z%22/%3E%3Cpath stroke=%22%23d7dbdd%22 fill=%22white%22 d=%22M4 21h17a4 4 0 0 1 0 8H4a4 4 0 0 1 0-8M28 13a3 3 0 1 0 .1 0%22/%3E%3C/svg%3E">'
+].join('\n'));
+replace('</style>','\n'+read('web.css')+'\n</style>');
+replace('<body>','<body class="arriving">');
+replace('<div class="actions">','<div class="actions">\n  <button id="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 13v6q0 2 2 2h12q2 0 2-2v-6"/></svg>分享链接</button>');
+replace('accept="image/png,image/jpeg,image/avif,image/webp,image/bmp"','accept="image/png,image/jpeg,image/avif,image/webp,image/bmp,image/gif"');
+replace('</main>',read('arrival.html')+'\n</main>\n'+read('dialogs.html'));
+replace('<button id="load"', '<button id="pinAvatar" hidden><i data-icon="clock"></i></button><button id="load"');
+replace('<section class="dock" aria-label="帽子选项">','<section class="dock" aria-label="帽子选项">\n   <div id="direct" hidden><span id="directTip"></span><button id="moreSources">更多</button></div>');
+replace('<body class="arriving">','<body class="arriving looking"><div id="resolving" role="status">正在准备头像…</div>');
+replace('function toast(message){','function toast(message){\n if(body.classList.contains("arriving")){arrival.say(message);return}');
+replace("document.addEventListener('keydown',e=>{", "document.addEventListener('keydown',e=>{\n if($('dialog[open]')||arrival.visible()||e.target===document.querySelector('#handleInput'))return;");
+replace("$('#load').onclick=()=>$('#upload').click();",'');
+replace('useFile(e.dataTransfer.files[0])',"if(!$('dialog[open]'))useFile(e.dataTransfer.files[0])");
+replace('useFile(e.clipboardData.files[0])','arrival.fromClipboard(e.clipboardData.files[0])');
+replace('if(!file&&!restore)return;', 'if(!file&&!restore)return;\n arrival.stop();arrival.say();');
+replace('// Web avatar metadata', 'arrival.describe();');
+replace("if(file&&!/^image\\/(jpeg|png|webp|avif|bmp)$/.test(file.type)){toast('请选择 JPG、PNG、WebP、AVIF 或 BMP 图片');return}","if(file&&!/^image\\/(jpeg|png|webp|avif|bmp|gif)$/.test(file.type)){toast('请选择常见的图片格式，如 JPG 或 PNG');return}");
+replace('custom=!restore;matched=info;', 'custom=!restore;matched=info;arrival.remember(file,source);\n  if(arrival.visible())arrival.leave();');
+replace("if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')","if(file&&min(face.naturalWidth,face.naturalHeight)<320)toast('分辨率较低，可换原图');\n  else if(source==='备用头像')toast('未取得大图，已用备用尺寸');\n  else if(s.auto&&info.level===null)toast('无法估算压缩程度，已沿用手动设置')");
+replace('const url=URL.createObjectURL(blob),a=document.createElement(\'a\');',[
+ 'if((matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))&&typeof $("#result").showModal==="function"){',
+ '   arrival.showResult(blob,full?"完整试戴.png":withFace?"圣诞头像.png":"红白圣诞帽.png");return',
+ '  }',
+ "  const url=URL.createObjectURL(blob),a=document.createElement('a');"
+].join('\n'));
+replace('function renderThumbs(){','function renderThumbs(){\n if(body.classList.contains("arriving"))return;');
+replace('</script>', ['platforms.js','sources.js','direct.js','discord.js','connect.js','crop.js','arrival.js'].map(read).join('\n')+'\n</script>');
+if(/data:image\/jpeg;base64|phonx|Weixin Image|[A-Za-z]:\\Users/i.test(page))throw Error('Private path or original file');
+new Function(page.split('<script>')[1].split('</script>')[0]);
+const output='../../dist/web/';
+fs.mkdirSync(output,{recursive:true});
+fs.writeFileSync(output+'index.html',page);
+for(const file of ['qq.php','discord.php','social.php','providers.php','network.php','telegram.php','rednote.php','xhs.php','preview.png'])fs.copyFileSync(file,output+file);
+console.log('Built',Buffer.byteLength(page),'bytes');

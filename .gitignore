@@ -1,0 +1,19 @@
+# Local backup, session data and historical files
+/archive/original/
+/archive/manifest.json
+**/.playwright-cli/
+**/node_modules/
+**/.env*
+**/providers.json
+**/flow.key
+**/discord-client-id
+/tests/report-*.json
+/tests/contact-fails*.json
+/output/
+/dist/
+**/*.pem
+**/*.ppk
+**/*.key
+**/*.log
+**/.DS_Store
+**/Thumbs.db

@@ -1,0 +1,8 @@
+<web-view xhs:if="{{url}}" src="{{url}}"></web-view>
+<view xhs:else class="start">
+  <view class="title">给头像戴顶圣诞帽</view>
+  <view class="note">使用你在小红书的头像试戴。编辑和保存都在本机完成。</view>
+  <button open-type="getUserInfo" bindgetuserinfo="onAvatar" disabled="{{!ready || busy}}" loading="{{busy}}">{{ready ? '使用小红书头像' : '正在连接小红书…'}}</button>
+  <view class="message">{{error}}</view>
+  <button xhs:if="{{retry}}" bindtap="prepare" class="retry">重新连接</button>
+</view>

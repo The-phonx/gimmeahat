@@ -1,0 +1,7 @@
+page{background:#fff;color:#1c1b1b;font-family:system-ui,sans-serif}
+.start{padding:32vh 54rpx 0;text-align:center}
+.title{font-size:46rpx;font-weight:650}
+.note,.message{color:#646060;font-size:27rpx;line-height:1.6;margin:28rpx auto 44rpx;max-width:520rpx}
+button{font-size:31rpx;background:#b91f2b;color:#fff;border-radius:20rpx;padding:10rpx;width:100%}
+button[disabled]{background:#efeeee;color:#7b7373}
+.retry{background:#f4f2f2;color:#242121}

@@ -1,0 +1,49 @@
+# 圣诞帽工坊
+
+双击 [正式版](dist/SantaStudio.html) 就能在本地试戴。需要测试布料和自碰撞时，打开 [物理测试版](dist/SantaStudio-beta.html)。
+
+[线上网站](https://dazezhang.com/santa/) · [头像接入进度](docs/头像接入进度.html) · [手机预览](docs/previews/SantaStudio-mobile.png)
+
+头像接入已暂停。保留 8 个平台的现状和测试记录。整理时实际验证过本人头像自动导入的平台只有 Discord。
+
+## 目录
+
+| 目录 | 内容 |
+| --- | --- |
+| [src/studio](src/studio/) | 编辑器、帽型、材质、手势和渲染。正式版使用 static.js，测试版使用 physics.js 和 beta-motion.js |
+| [src/web](src/web/) | 网站入口、选图、头像授权和 PHP 接口 |
+| [src/miniapp](src/miniapp/) | 小红书小程序源文件，尚未发布 |
+| [dist](dist/) | 两个可直接打开的单文件版本和网站构建目录 web |
+| [release](release/) | 整理时保留的网站包、维护包和 SHA-256 校验清单 |
+| [assets](assets/) | 可达鸭示例原图、帽子素材、参考图及图集 |
+| [docs](docs/) | 预览图、接入状态、维护说明和空白配置模板 |
+| [tests](tests/) | 物理、平台识别、授权流程及发布文件检查 |
+| [tools](tools/) | 接入进度页生成脚本和模板 |
+| [archive](archive/) | 早期 2D 和 3D 版本、历史研究记录、完整原目录备份 |
+
+## 本地构建
+
+在本文件所在目录运行以下命令。已用 Node.js 24 验证，无需安装 npm 依赖。
+
+~~~powershell
+node build.cjs
+node tests/verify-release.cjs
+node tests/platforms.cjs
+node tests/qaCloth.cjs 0
+~~~
+
+第一条命令重新生成 dist，依次构建正式版、测试版和网站。它不会上传文件或重写 release。第二条将生成结果和整理时保存的版本逐文件比对。修改功能后，有意产生的差异也会被报告。后两条分别检查平台识别和单个布料测试场景。
+
+如需更新接入进度，编辑 tools/report.cjs 和对应模板，再运行 `node tools/report.cjs`。PHP 模拟检查可在具备相应扩展的 PHP 8.3 环境运行 `php tests/verify.php` 和 `php tests/verify-providers.php`。tests 下 qa8 开头的文件供 Playwright CLI 使用，qa8-live.js 会连接正式站。
+
+## 编辑器性能
+
+[性能对照和复测方法](docs/editor-performance.md) 记录了首次反馈、精细画面完成和保存的耗时。正式版和网站支持后台精绘。浏览器禁用 Worker 时会回退到本地同步渲染。
+
+## 发布与备份
+
+网站运行需要 PHP 和服务器私有配置。部署文件在 [网站包](release/SantaStudio-web.zip) 或 dist/web。维护工具及小程序在 [维护包](release/SantaStudio-platforms.zip)，详见 [维护说明](docs/maintenance/README.md)。维护包内的 status.html 对应 docs/头像接入进度.html。
+
+[完整原目录](archive/original/) 保留了原 work 与 outputs 的相对路径，包含旧版本、浏览器测试配置、日志和临时文件。仅供本机回溯，不要整包上传。原文件校验记录见 [manifest.json](archive/manifest.json)。日常构建不依赖归档。
+
+本地正式版和测试版内嵌原始示例头像。网站构建会替换为示例小熊。
