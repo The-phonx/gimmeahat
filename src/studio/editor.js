@@ -125,6 +125,7 @@ installHeadPanel(); // @beta
 const parameterTabs=$$('#parameterTabs button');
 for(const tab of parameterTabs){
  tab.onclick=()=>{
+  releaseSlider();
   for(const item of parameterTabs){
    const active=item===tab;
    item.setAttribute('aria-selected',active);
@@ -209,6 +210,54 @@ const looks=['毛绒','卡通','平面'].map((name,style)=>choice('#looks',name,
 const styleRange=$('#style');
 styleRange.oninput=()=>{start();s.style=styleRange.valueAsNumber;update(true)};
 styleRange.onchange=styleRange.onblur=()=>{finish();update()};
+// Touch the rail to seek, or drag the caption for fine control. Keep native
+// keyboard, mouse and assistive input on the same range and undo path.
+let sliding=null;
+function releaseSlider(){
+ if(!sliding)return;
+ const {el,moved}=sliding;
+ sliding=null;
+ el.parentElement.classList.remove('sliding');
+ parameterHelp.removeAttribute('data-reading');
+ if(moved)el.dispatchEvent(new Event('change',{bubbles:true}))
+}
+function touchRange(el){
+ const row=el.parentElement,style=el===styleRange;
+ function move(touch){
+  const g=sliding,x=touch.clientX,dx=x-g.x;
+  if(!g.moved&&Math.abs(dx)<3)return;
+  g.moved=true;
+  const value=g.value+dx*g.scale;
+  const old=el.value;
+  el.value=clamp(value,+el.min,+el.max);
+  if(el.value!==old)el.dispatchEvent(new Event('input',{bubbles:true}));
+  if(!style)parameterHelp.dataset.reading=row.querySelector('label').textContent+'  '+row.querySelector('output').value
+ }
+ row.addEventListener('touchstart',e=>{
+  if(e.target.closest('button')||style&&e.target!==el||el.disabled)return;
+  if(!e.cancelable)return;
+  e.preventDefault();
+  if(sliding||e.touches.length!==1||pointers.size)return;
+  endGesture();
+  const t=e.changedTouches[0],r=el.getBoundingClientRect(),fine=e.target!==el;
+  const radius=style?16:11,scale=(el.max-el.min)/max(1,r.width-2*radius);
+  const value=el.valueAsNumber,seek=+el.min+(t.clientX-r.left-radius)*scale;
+  const jump=!fine&&Math.abs(seek-value)>scale*(radius+4);
+  sliding={el,id:t.identifier,x:t.clientX,value:jump?seek:value,scale:fine?min(1/3,scale/2):scale,moved:jump};
+  row.classList.add('sliding');
+  move(t)
+ },{passive:false});
+ function track(e){
+  if(sliding?.el!==el)return;
+  const t=Array.from(e.changedTouches).find(t=>t.identifier===sliding.id);
+  if(!t)return;
+  if(e.type==='touchmove')move(t);
+  else releaseSlider()
+ }
+ for(const type of ['touchmove','touchend','touchcancel'])row.addEventListener(type,track,{passive:true})
+}
+touchRange(styleRange);
+for(const {el} of ranges)touchRange(el);
 let lastThumbKey='';
 function renderThumbs(){
  if(panel!=='library')return;
@@ -260,6 +309,7 @@ function explain(){
  positionHandle();
 }
 function show(next){
+ releaseSlider();
  finish();panel=next;
  syncHeadPanel(view); // @beta
  if(panel!=='library'){thumbId++;lastThumbKey=''}
@@ -536,6 +586,7 @@ let drag=null,pinch=null,wheelTimer;
 // A gesture belongs to one photo, layer and undo transaction. Detach its
 // pointers before a keyboard command, lost focus or new photo changes state.
 function endGesture(){
+ releaseSlider();
  const active=pointers.size||wheelTimer;
  clearTimeout(wheelTimer);wheelTimer=0;
  if(pointers.size){
@@ -559,7 +610,7 @@ function spread(){
 function wrap(v){return ((v+180)%360+360)%360-180}
 function relative(x,y){return [x*view.w-view.x,y*view.h-view.y]}
 function begin(e){
- if(!view||e.button!==0||pointers.size>1||pointers.has(e.pointerId))return;
+ if(sliding||!view||e.button!==0||pointers.size>1||pointers.has(e.pointerId))return;
  const [x,y]=xy(e);e.currentTarget.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[x,y]);
  if(pointers.size===2){
   pinch={...spread(),left:s.x,top:s.y,size:s.size,roll:s.roll};

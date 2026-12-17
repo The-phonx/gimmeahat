@@ -267,3 +267,20 @@ p{font-size:12px}
 .peeking .orbit{display:none}
 .responding .orbit canvas{filter:drop-shadow(0 2px 3px #38171440)}
 .responding .orbit .stationary{filter:none;opacity:.48}
+
+/* Let the caption and the rail share a touch target without covering buttons. */
+@media(any-pointer:coarse){
+ .line{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ .line label,.line output{cursor:ew-resize}
+ :is(#details,#lighting) input[type=range]{height:clamp(24px,3.6svh,36px)}
+ .line input::-webkit-slider-thumb{width:22px;height:22px;margin-top:-8.5px}
+ .line input::-moz-range-thumb{width:18px;height:18px}
+ #style{height:46px}
+ #style::-webkit-slider-thumb{width:32px;height:32px;margin-top:-9px}
+ #style::-moz-range-thumb{width:26px;height:26px}
+ .sliding input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 5px #17181b1c}
+ .sliding input[type=range]::-moz-range-thumb{box-shadow:0 0 0 5px #17181b1c}
+ .line.sliding output{color:#c8192a}
+ #parameterHelp[data-reading]{font-size:0}
+ #parameterHelp[data-reading]:after{content:attr(data-reading);font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+}
