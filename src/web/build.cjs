@@ -64,7 +64,18 @@ if(/data:image\/jpeg;base64|phonx|Weixin Image|[A-Za-z]:\\Users/i.test(page))thr
 for(const feature of ['createRasterQueue()','orbit?.draw(','prepareNext(revision','arrival.showResult(','id="discordImport"','authChannel.remember(']){
  if(!page.includes(feature))throw Error('Missing shared feature in '+channel+': '+feature);
 }
-new Function(page.split('<script>')[1].split('</script>')[0]);
+const script=page.split('<script>')[1].split('</script>')[0];
+new Function(script);
+if(channel==='preview'){
+ // HTML parsing normalizes Windows line endings before CSP hashing.
+ const hash=require('node:crypto').createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64');
+ const policy=[
+  "default-src 'none'", "base-uri 'none'", "form-action 'none'",
+  `script-src 'sha256-${hash}'`, "worker-src blob:", "style-src 'unsafe-inline'",
+  "img-src data: blob: 'self'", "connect-src 'self' blob: https://cdn.discordapp.com https://unavatar.io"
+ ].join('; ');
+ replace('<meta charset="utf-8">',`<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${policy}">`);
+}
 return page
 }
 module.exports=buildWeb;
