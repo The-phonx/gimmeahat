@@ -1,0 +1,17 @@
+#wechatImport{
+ background:#07b965;color:white;height:38px;border-radius:9px;outline-offset:4px
+}
+#wechatImport:active{scale:.97}
+@media(pointer:coarse){#wechatImport{height:44px}}
+@media(hover:hover){#wechatImport:hover{background:#069b55}}
+#wechatGuide{width:min(92vw,354px);text-align:center}
+#wechatGuide p{font-size:14px;line-height:1.55;color:#50595a;margin:12px 0}
+#wechatGuide img{width:min(100%,218px,49dvh);height:auto;image-rendering:pixelated;-webkit-touch-callout:default}
+#wxNext{display:flex;width:100%;min-height:46px;margin-top:12px;background:#087f49;color:white;font-weight:600}
+@media(max-height:500px){
+ .importOnly #socialImports{top:calc(50% + 12px);gap:6px}
+ .importOnly #importImage{padding-bottom:82px}
+}
+@media(max-height:350px){
+ .importOnly #socialImports{grid-template-columns:repeat(3,1fr);width:min(320px,72vw)}
+}

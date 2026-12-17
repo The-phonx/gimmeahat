@@ -2,10 +2,34 @@
 async page=>{
  const local=true;
  const root='https://dazezhang.com/santa/',results=[];
+ // External browsers must hand off to the phone without starting desktop OAuth.
+ const desktop=await page.context().browser().newContext({locale:'zh-CN'});
+ try{
+  const t=await desktop.newPage(),requests=[];
+  await t.route('**/*',r=>{
+   if(r.request().resourceType()==='document'&&r.request().url()===root+'test/')
+    return local?r.fulfill({path:'dist/test/index.html',contentType:'text/html'}):r.continue();
+   if(r.request().url().includes('social.php'))requests.push('auth');
+   return r.abort()
+  });
+  await t.goto(root+'test/');
+  await t.locator('#wechatImport').click();
+  for(const id of ['wxFollow','wxEntry','wxFollow']){
+   const image=t.locator('#'+id);
+   await image.waitFor({state:'visible',timeout:3000});
+   if(await image.evaluate(img=>img.naturalWidth)!==(id==='wxFollow'?238:287))throw Error('Unexpected WeChat code');
+   await t.locator('#wxNext').click()
+  }
+  await t.keyboard.press('Escape');
+  await t.locator('#importImage').click({trial:true});
+  if(requests.length||t.url()!==root+'test/')throw Error('Desktop requested WeChat authorization');
+  results.push(['test/','wechatDesktop','follow and entry'])
+ }finally{await desktop.close()}
  for(const path of ['','test/','test/beta.html']){
   for(const scenario of ['discord','telegram',...(path==='test/'?['wechat','wechatCancel','resume','lostTab','historyBlocked','mobileFull','interrupt']:[])]){
    const wechat=scenario.startsWith('wechat'),mobile=!wechat&&!['discord','telegram'].includes(scenario),provider=wechat?'wechat':mobile?'discord':scenario;
-   const ctx=await page.context().browser().newContext(mobile||wechat?{isMobile:true,hasTouch:true,viewport:{width:390,height:844}}:{});
+   const ctx=await page.context().browser().newContext(mobile||wechat?{isMobile:true,hasTouch:true,viewport:{width:390,height:844},
+    ...(wechat?{userAgent:'Mozilla/5.0 MicroMessenger/8.0',locale:'zh-CN'}:{})}:{});
    try{
     const t=await ctx.newPage(),calls=[],errors=[];
     t.setDefaultTimeout(7500);
@@ -41,6 +65,16 @@ async page=>{
      await t.waitForFunction(()=>custom&&face.naturalWidth===1024&&view?.sprite);
      await t.locator('#load').tap();
      await t.locator('#discordImport').tap()
+    }else if(scenario==='wechat'){
+     await t.goto(root+path);
+     await t.locator('#wechatImport').tap();
+     await t.locator('#wxFollow').waitFor({state:'visible'});
+     if(calls.length||!await t.locator('#wxFollow').evaluate(img=>img.naturalWidth===238)||
+      await t.locator('#wxEntry').isVisible())throw Error('Unexpected WeChat follow step');
+     await t.locator('#wxClose').tap();
+     await t.locator('#importImage').click({trial:true});
+     await t.locator('#wechatImport').tap();
+     await t.locator('#wxNext').tap()
     }else await t.goto(root+path+'?connect='+provider);
     await t.waitForURL(url.origin+'/**');
     if(scenario==='wechatCancel'){

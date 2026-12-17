@@ -60,6 +60,17 @@ if(test){
  replace("'gimmeahat-draft-'+(body.classList.contains('arriving')?'web':document.title)", "'santa-test-draft-"+channel+"'");
  page=page.replaceAll("'hat-language'","'santa-test-language'");
 }
+if(channel==='preview'){
+ const [button,dialog]=read('wechat.html').split('<!-- dialog -->');
+ replace('<!-- sandbox import -->',button);
+ replace('</main>','</main>'+dialog);
+ for(const name of ['follow','entry']){
+  const bytes=fs.readFileSync(path.join(__dirname,'wechat-'+name+'.png'));
+  replace('WECHAT_'+name,'data:image/png;base64,'+bytes.toString('base64'));
+ }
+ replace('</style>',read('wechat.css')+'</style>');
+ replace('</script>',read('wechat.js')+'\n</script>');
+}
 if(/data:image\/jpeg;base64|phonx|Weixin Image|[A-Za-z]:\\Users/i.test(page))throw Error('Private path or original file');
 for(const feature of ['createRasterQueue()','orbit?.draw(','prepareNext(revision','arrival.showResult(','id="discordImport"','authChannel.remember(']){
  if(!page.includes(feature))throw Error('Missing shared feature in '+channel+': '+feature);

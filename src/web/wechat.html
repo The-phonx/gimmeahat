@@ -1,0 +1,14 @@
+ <button type="button" id="wechatImport" aria-label="微信" aria-haspopup="dialog" aria-controls="wechatGuide">
+  <svg viewBox="0 0 32 28" width="29" height="26" fill="currentColor" aria-hidden="true">
+   <path fill-rule="evenodd" d="M21 10C20 5 16 2 11 2 5 2 1 6 1 11c0 3 1.7 5.6 4.4 7.3L4.5 22l4.2-2.1a13 13 0 0 0 3.1.3C10 14.5 15 10 21 10ZM6 8.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0m7 0a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0"/>
+   <path fill-rule="evenodd" d="M22 11c5 0 9 3.3 9 7.3 0 2.4-1.4 4.6-3.8 6l.8 3-3.5-1.8C18.3 26.8 13 23 13 18.3c0-4 4-7.3 9-7.3Zm-4.4 5.5a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0m6 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0"/>
+  </svg>
+ </button>
+<!-- dialog -->
+<dialog id="wechatGuide" aria-labelledby="wxTitle" aria-describedby="wxHint">
+ <div class="dialoghead"><h2 id="wxTitle"></h2><button type="button" id="wxClose" data-text="cancelCrop"></button></div>
+ <p id="wxHint" aria-live="polite"></p>
+ <img id="wxFollow" src="WECHAT_follow" alt="微信测试号二维码">
+ <img id="wxEntry" src="WECHAT_entry" alt="微信头像导入二维码" hidden>
+ <button type="button" id="wxNext"></button>
+</dialog>
