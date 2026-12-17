@@ -332,13 +332,14 @@ function positionHandle(){
  if(avatar){
   // The virtual head circle stays independent of roll and hanging fabric.
   const radius=.922*shape(s).fit*min(view.w,view.h)*s.size/222;
-  // Center the pair at 7:30, leaving 17px between the nearer button and the circle.
-  const halfGap=28,reach=radius+17+19;
-  const offset=(halfGap+Math.sqrt(2*reach*reach-halfGap*halfGap))/2;
-  const cx=clamp(holder.offsetLeft+s.x*view.w-offset,edge+halfGap,card.clientWidth-edge-halfGap);
-  const row=clamp(holder.offsetTop+s.y*view.h+offset,edge,card.clientHeight-edge);
-  handle.style.left=cx-halfGap+'px';turn.style.left=cx+halfGap+'px';
-  handle.style.top=turn.style.top=row+'px';
+  // A 56px chord centered at 7:30 keeps both grips on the same circle.
+  const halfChord=28,reach=max(42,radius+17+19);
+  const offset=Math.sqrt(reach*reach-halfChord*halfChord)*Math.SQRT1_2;
+  const step=halfChord*Math.SQRT1_2;
+  const cx=clamp(holder.offsetLeft+s.x*view.w-offset,edge+step,card.clientWidth-edge-step);
+  const cy=clamp(holder.offsetTop+s.y*view.h+offset,edge+step,card.clientHeight-edge-step);
+  handle.style.left=cx-step+'px';handle.style.top=cy-step+'px';
+  turn.style.left=cx+step+'px';turn.style.top=cy+step+'px';
   return
  }
  const X=x+holder.offsetLeft,Y=y+holder.offsetTop;
