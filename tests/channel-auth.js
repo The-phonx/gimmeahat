@@ -33,8 +33,18 @@ async page=>{
     await t.goto(root+path+'?connect='+provider);
     await t.waitForURL(url.origin+'/**');
     await t.goto(redirect+(discord?'?':'&')+'code=simulated&state='+state);
-    await t.waitForURL(root+path+'?from='+provider);
     await t.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite&&!arrival.visible());
+    if(discord){
+     if(t.url()!==root+path)throw Error('Discord import URL would restart authorization');
+     await t.locator('#addHat').click();
+     await t.locator('#removeHat').waitFor({state:'visible'});
+     const edited=await t.evaluate(()=>JSON.stringify(snapshot()));
+     await t.reload();
+     await t.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite&&!arrival.visible());
+     if(edited!==await t.evaluate(()=>JSON.stringify(snapshot())))throw Error('Discord draft lost on reload');
+     await t.locator('#undo').click();
+     await t.locator('#removeHat').waitFor({state:'hidden'});
+    }else await t.waitForURL(root+path+'?from='+provider);
     if(errors.length||calls.join(',')!=='begin,finish')throw Error(JSON.stringify({path,provider,calls,errors}));
     results.push([path,provider,calls])
    }finally{await ctx.close()}

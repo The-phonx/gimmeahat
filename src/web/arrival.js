@@ -45,6 +45,15 @@ const arrival=(()=>{
  }
  function leave(){
   if(!custom)return;
+  // A successful import consumes the Discord entry. Reload the local project
+  // next time, while a fresh Discord link still starts authorization.
+  if(discordEntry){
+   const url=new URL(location.href);
+   for(const key of ['connect','from','utm_source','source','src']){
+    if(/^(discord|dc)$/i.test(url.searchParams.get(key)?.trim()))url.searchParams.delete(key)
+   }
+   if(url.href!==location.href)window.history.replaceState(window.history.state,'',url.href)
+  }
   stop();say();$('#backToEdit').hidden=true;body.classList.remove('arriving','importOnly');quick();layout();renderThumbs()
  }
  function present(){

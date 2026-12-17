@@ -23,7 +23,7 @@ async function remoteAvatar(key,id,signal,imageLink){
   if(!/^image\/(png|jpeg|webp|avif|gif|bmp)$/.test(data.type)||data.size<64||data.size>12000000)throw Error();
   return data
  }
- if(imageLink)return {blob:await image(imageLink),source:'平台图片'};
+ if(imageLink)return {blob:await image(imageLink),source:key==='discord'?'Discord 头像':'平台图片'};
  if(key==='qq'){
   const blob=await image('/santa/qq.php',{method:'POST',referrerPolicy:'strict-origin',body:new URLSearchParams({qq:id})});
   return {blob,source:'QQ 头像'}

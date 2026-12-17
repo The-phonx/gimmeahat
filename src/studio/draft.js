@@ -36,7 +36,7 @@ function createDraft(){
  }
  function start(file,source,resume){
   current=null;last='';failed=false;clear.hidden=true;
-  if(!file||!['本地图片','截图'].includes(source))return;
+  if(!file||!['本地图片','截图','Discord 头像'].includes(source))return;
   const id=current=resume?.id||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   ready.then(ok=>{
    if(current!==id)return;
