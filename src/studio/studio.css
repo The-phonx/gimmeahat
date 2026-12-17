@@ -42,7 +42,7 @@ body{display:flow-root;overflow:clip}
 #handles button:active{background:var(--ink);color:#fff}
 @media(hover:hover){#handles button:hover{box-shadow:0 0 0 3px white,0 2px 9px #0004}}
 @media(prefers-reduced-motion:no-preference){
- .bar button:active,.choice:active,.actions button:active,.tools button:active{scale:.93}
+ .bar button:active,.choice:active,.actions button:active{scale:.93}
 }
 #peek,#handles button{position:absolute;border-radius:30px;display:flex;align-items:center;justify-content:center}
 #peek{bottom:14px;left:50%;transform:translateX(-50%);background:#202124e8;color:white;padding:6px 14px;font-size:13px;pointer-events:none}
@@ -52,10 +52,15 @@ body{display:flow-root;overflow:clip}
 #handles i{width:18px;height:18px;pointer-events:none}
 #handle,#turn{cursor:grab}
 .dragging #handles{opacity:0;pointer-events:none}.dragging #handles button{pointer-events:none}
+.dragging #handles:has(.tracking){opacity:1}
+.dragging #handles button:not(.tracking){visibility:hidden}
 .tools{height:60px}
-.group button{width:40px;height:40px;color:#46484c;border-radius:50%;touch-action:none;-webkit-touch-callout:none}
+.group button{position:relative;isolation:isolate;width:40px;height:40px;color:#46484c;border-radius:50%;touch-action:none;-webkit-touch-callout:none}
+/* Keep the circle square even when the touch target is taller than it is wide. */
+.group button::before{content:"";position:absolute;z-index:-1;width:100%;aspect-ratio:1;border-radius:50%;pointer-events:none;transition:background .16s}
 .group i{width:20px;height:20px}
-.group button[aria-pressed=true],.group button.active{background:var(--accent);color:white}
+.group button:is([aria-pressed=true],.active){color:white}
+.group button:is([aria-pressed=true],.active)::before{background:var(--accent)}
 #hint{font-size:13px;text-align:center;color:var(--muted);line-height:1.45;padding:0 5px}
 #toast{color:var(--ink);font-weight:600}
 .dock,.tools,header{transition:opacity .2s}
@@ -120,7 +125,7 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px #fff,0 0 
 .switch[aria-checked=true]{color:var(--accent)}
 .switch[aria-checked=true]:after{background:radial-gradient(circle at 20.5px 8.5px,white 5.5px,transparent 6.2px),var(--accent)}
 @media(hover:hover){
- .group button:not(:disabled,[aria-pressed=true],.active):hover,.bar button:not([aria-expanded=true]):hover,#load:hover{background:var(--soft)}
+ .group button:not(:disabled,[aria-pressed=true],.active):hover::before,.bar button:not([aria-expanded=true]):hover,#load:hover{background:var(--soft)}
  .choice:hover canvas{transform:translateY(-3px) scale(1.07)}
 }
 @media(max-width:980px){
