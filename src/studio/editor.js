@@ -393,11 +393,12 @@ function showFeedback(frame,rotating=false){
  clearTimeout(feedbackTimer);
  feedbackTimer=setTimeout(()=>card.classList.remove('responding'),flash?850:420)
 }
+function previewScale(w,h){return min(max(2,devicePixelRatio),1540/max(w,h))}
 async function paint(fast,id,state=effective(),interactive=fast){
  const w=holder.clientWidth,h=holder.clientHeight;if(w<1||h<1)return;
  if(interactive&&orbit?.draw(state,w,h))return;
  orbit?.end();
- const mult=fast?min(styleRange.matches(":active")?2:1,740/max(w,h)):min(max(2,devicePixelRatio),1540/max(w,h));
+ const mult=fast?min(styleRange.matches(":active")?2:1,740/max(w,h)):previewScale(w,h);
  const items=composition(state,avatar),index=avatar?selected:0;
  const {frames,pad:{l,r,t,d}}=frameScene(items,w,h,avatar);
  const v=frames[index];v.frames=frames;
@@ -449,17 +450,22 @@ async function paint(fast,id,state=effective(),interactive=fast){
 }
 // A cheap interactive pass gives immediate feedback while the full mesh
 // finishes. For a translation or a cache hit there is no need for two passes.
-let prepareTimer,nextTimer;
+let prepareTimer,nextTimer,saving;
 async function refresh(fast,id){
  if(!fast&&rasterQueue?.available){
   const state=effective(),w=holder.clientWidth,h=holder.clientHeight;
   const v=framing(state,w,h,avatar);
   if(avatar)v.foreground=rearForeground(state,face); // @beta
   if(avatar)v.unit=min(face.naturalWidth,face.naturalHeight)*state.size/222;
-  const plan=planTexture(state,v,false,min(max(2,devicePixelRatio),1540/max(w,h))*1.25);
+  const plan=planTexture(state,v,false,previewScale(w,h)*1.25);
   const last=layerCaches[avatar?selected:0]?.lastHat;
   if(!(last?.key===plan.key&&last.U===plan.U)&&!textures.has(plan.id)){
+   // Start the final pose on the spare worker at release. A save while
+   // it runs joins that exact texture instead of waiting behind the view.
+   if(avatar&&custom&&holder.classList.contains('orbiting')&&!navigator.connection?.saveData&&navigator.hardwareConcurrency>=4)prepareSave(id,4);
    await paint(true,id,state,false);
+   // An immediate export gets the worker before the second editor pass.
+   if(saving)await saving;
    if(id!==revision)return
   }
  }
@@ -469,7 +475,7 @@ async function refresh(fast,id){
   prepareTimer=setTimeout(()=>prepareSave(id),350);
  }
 }
-async function prepareSave(id){
+async function prepareSave(id,priority=3){
  // Only preheat small exports during a pause. No photo leaves the main thread.
  const current=()=>id===revision&&!busy&&!document.hidden;
  if(!current())return;
@@ -483,7 +489,7 @@ async function prepareSave(id){
   if(textures.has(plan.id))continue;
   budget-=(v.b.w+.13)*(v.b.h+.13)*plan.U**2;
   if(budget<0)return;
-  try{await textureFor(item,v,false,plan,3,current)}catch{return}
+  try{await textureFor(item,v,false,plan,priority,current)}catch{return}
  }
 }
 function update(fast=false,prompt=false){
@@ -668,6 +674,8 @@ $('#full').onclick=$('#save').onclick=async e=>{
  if(busy)return;
  finish();const items=composition(effective(),avatar),photo=face.cloneNode(),withFace=avatar,save=$('#save');
  rest();update(); // @beta
+ let done;
+ saving=new Promise(resolve=>done=resolve);
  busy=save.disabled=true;
  try{
   if(withFace)await photo.decode();
@@ -683,7 +691,7 @@ $('#full').onclick=$('#save').onclick=async e=>{
   a.href=url;a.download=full?'完整试戴.png':withFace?'圣诞头像.png':'红白圣诞帽.png';body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);toast(full?'已生成完整图':withFace?'已生成原尺寸头像':'已生成透明帽子')
  }catch{toast('生成失败，请稍后重试')}
- finally{save.disabled=busy=false}
+ finally{save.disabled=busy=false;saving=null;done()}
 };
 installLanguage();
 new ResizeObserver(()=>{

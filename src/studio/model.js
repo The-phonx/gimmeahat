@@ -401,18 +401,21 @@ function brushPile(part,W,H,x0,y0,scale,zbuf,mask,rgba,pile){
    if(X<0||X>=W-1||Y<0||Y>=H-1)continue;
    const fx=px-X,fy=py-Y,alpha=opacity*(1-t*t)*(1-t*t);
    const c=min(255,158+98*shade+25*t);
-   for(let q=0;q<4;q++){
-    const k=Y*W+X+(q&1)+(q>1?W:0);
-    // The depth-only head must not shave the tips of the visible cuff.
-    if(pz<zbuf[k]-.002&&!(frontTrim&&!mask[k]))continue;
-    const weight=alpha*(q&1?fx:1-fx)*(q>1?fy:1-fy);
-    if(weight<.005)continue;
-    const off=k*4,old=rgba[off+3]/255,out=weight+old*(1-weight),f=weight/out;
-    if(mask.depthMask&&!mask[k])mask.depthMask[k]=mask.depthMask[root]; // @beta
-    rgba[off]+=f*(c-rgba[off]);rgba[off+1]+=f*(c-rgba[off+1]);rgba[off+2]+=f*(min(255,c+2)-rgba[off+2]);
-    rgba[off+3]=255*out;
-   }
+   const base=Y*W+X,left=alpha*(1-fx),right=alpha*fx;
+   blend(base,left*(1-fy),pz,c,frontTrim,root);
+   blend(base+1,right*(1-fy),pz,c,frontTrim,root);
+   blend(base+W,left*fy,pz,c,frontTrim,root);
+   blend(base+W+1,right*fy,pz,c,frontTrim,root);
   }
+ }
+ function blend(k,weight,pz,c,frontTrim,root){
+  if(weight<.005)return;
+  // The depth-only head must not shave the tips of the visible cuff.
+  if(pz<zbuf[k]-.002&&!(frontTrim&&!mask[k]))return;
+  const off=k*4,old=rgba[off+3]/255,out=weight+old*(1-weight),f=weight/out;
+  if(mask.depthMask&&!mask[k])mask.depthMask[k]=mask.depthMask[root]; // @beta
+  rgba[off]+=f*(c-rgba[off]);rgba[off+1]+=f*(c-rgba[off+1]);rgba[off+2]+=f*(min(255,c+2)-rgba[off+2]);
+  rgba[off+3]=255*out;
  }
 }
 
@@ -515,13 +518,14 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
      if(i>=0)row[base+i]=a/(2*r+1);
     }
    }
-   for(let i=0;i<W;i++){
-    let a=0;
-    for(let j=-r;j<H;j++){
-     if(j+r<H)a+=row[(j+r)*W+i];
-     if(j>r)a-=row[(j-r-1)*W+i];
-     if(j>=0)col[j*W+i]=a/(2*r+1);
-    }
+   // Keep the vertical running sums in doubles, in the same add/subtract
+   // order as a column walk, but visit contiguous rows of the image.
+   const sums=new Float64Array(W);
+   for(let j=-r;j<H;j++){
+    const add=(j+r)*W,drop=(j-r-1)*W,out=j*W;
+    if(j+r<H)for(let i=0;i<W;i++)sums[i]+=row[add+i];
+    if(j>r)for(let i=0;i<W;i++)sums[i]-=row[drop+i];
+    if(j>=0)for(let i=0;i<W;i++)col[out+i]=sums[i]/(2*r+1);
    }
    return col;
  }
@@ -556,6 +560,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
    }
   }
  }
+ const contrast=napWeight*(1-(1-F)**1.24)*(1-.47*fleece);
  for(let k=0;k<mask.length;k++){
   let id=mask[k],i=k*4;if(!id)continue;
   let t=tone[k];
@@ -603,7 +608,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
     // Overlapping, soft groups of wool. No spots or free floating hairs.
     let broad=wool(p*2.04,q*1.54),tuft=wool(p*4.3+broad,q*2.35+warp);
     let short=wool(p*9.9+tuft*2,q*5.6+broad),end=wool(p*18+short,q*11+bend);
-    t+=napWeight*(1-(1-F)**1.24)*(1-.47*fleece)*(.12*warp+.16*broad+.112*tuft+.062*short+.028*end);
+    t+=contrast*(.12*warp+.16*broad+.112*tuft+.062*short+.028*end);
    }
    if(flat===1){rgba[i]=rgba[i+1]=rgba[i+2]=255;}
    else{

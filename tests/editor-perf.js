@@ -75,6 +75,7 @@ async page=>{
    result.save=await saveTest('save');
    result.full=await saveTest('full');
    const times=[];
+   result.rolls=times;
    for(let i=0;i<5;i++){
     times.push(await next(()=>$('#random').click()));
     await sleep(100);
@@ -90,7 +91,7 @@ async page=>{
    await sleep(1000);
    $('#random').click();
    result.instant=await saveTest('save');
-   // No pause between rolls. The second hat cannot use the one-roll lookahead.
+   // No pause between rolls. Check the final state after a three-roll burst.
    $('#random').click();$('#random').click();
    result.burst=await saveTest('save');
    // A desktop user points at a preset before selecting it.

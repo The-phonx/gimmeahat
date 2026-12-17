@@ -21,6 +21,11 @@ async page=>{
   await tab.waitForFunction(yaw=>s.yaw!==yaw&&view.b.key===appearance(effective())&&view.source===layerCaches[0].lastHat.image,old[2],{timeout:3500}).catch(()=>{throw Error('release')});
   const result=await tab.evaluate(async old=>{
    if(view.x!==old[0]||view.y!==old[1]||!$('.orbit').hidden)throw Error('pivot or release');
+   if(navigator.hardwareConcurrency>=4&&!navigator.connection?.saveData){
+    const item=effective(),frame=framing(item,face.naturalWidth,face.naturalHeight,true,true);
+    const key=planTexture(item,frame,false,2.5).id;
+    if(!textures.has(key)&&!pendingTextures.has(key))throw Error('release export not started')
+   }
    const events=[];
    for(const [style,len,manual] of [[0,100,0],[1,40,0],[2,160,0],[.45,300,37]]){
     if(style===1)$('#addHat').click();

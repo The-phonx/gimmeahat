@@ -1,5 +1,5 @@
-// Predict only the next roll and the last pointed-at preset. All hits
-// still require the same full texture ID as a normal export.
+// Only warm exact texture IDs. Generate predictions in sequence so each
+// roll sees the previous silhouette, lighting, folds and fur seed.
 let presetTarget;
 async function prepareNext(id,preset){
  if(!avatar||!rasterQueue.available||navigator.connection?.saveData||panel!=='library')return;
@@ -9,13 +9,54 @@ async function prepareNext(id,preset){
  }
  const current=()=>id===revision&&!document.hidden&&(!preset||presetTarget===preset);
  if(!current())return;
- const next=upcoming(()=>preset?{...preset,...randomHat(s),body:null}:rollHat(s));
- const item=effective({...s,...next});
- const v=framing(item,face.naturalWidth,face.naturalHeight,true,true);
- v.foreground=rearForeground(item,face); // @beta
- const plan=planTexture(item,v,false,2.5);
- if((v.b.w+.13)*(v.b.h+.13)*plan.U**2>1800000)return;
- try{await textureFor(item,v,false,plan,4,current)}catch{/* A normal render will retry. */}
+ const count=!preset&&custom&&navigator.hardwareConcurrency>=4?3:1;
+ const rolls=upcoming(()=>{
+  let item=s;
+  return Array.from({length:count},()=>item={...item,...(preset?{...preset,...randomHat(item),body:null}:rollHat(item))})
+ });
+ // Cap the entire batch below the LRU limit, leaving room for active hats.
+ const active=composition(effective(),true);
+ const {frames}=frameScene(active,face.naturalWidth,face.naturalHeight,true,true);
+ const exportKeys=active.map((item,i)=>planTexture(item,frames[i],false,2.5).id);
+ let budget=3500000;
+ for(const roll of rolls){
+  if(!current())return;
+  // Promote every current export before speculative inserts. A second
+  // layer may have been idle for many rolls but is needed on every save.
+  for(const key of exportKeys){
+   const texture=textures.get(key);
+   if(texture){textures.delete(key);textures.set(key,texture)}
+  }
+  const item=effective(roll);
+  const v=framing(item,face.naturalWidth,face.naturalHeight,true,true);
+  v.foreground=rearForeground(item,face); // @beta
+  const plan=planTexture(item,v,false,2.5);
+  const pixels=p=>Math.ceil((v.b.w+.13)*p.U)*Math.ceil((v.b.h+.13)*p.U);
+  const area=pixels(plan);
+  try{
+   // Large photos can still have a small on-screen hat. Skip only the
+   // oversized export, and leave the original resolution for real saves.
+   if(area<=1800000&&area<=budget){
+    budget-=area;
+    if(!await textureFor(item,v,false,plan,4,current))return;
+   }
+   if(!current()||!custom||!rasterQueue.available)return;
+   // A full-resolution PNG and the settled editor view use different
+   // sampling scales. Warm the latter only on small, distinct frames.
+   const w=holder.clientWidth,h=holder.clientHeight;
+   const frame={...v,u:min(w,h)*item.size/222};
+   const screen=planTexture(item,frame,false,previewScale(w,h)*1.25);
+   if(screen.id===plan.id){
+    if(!textures.has(plan.id))return;
+    continue
+   }
+   const screenArea=pixels(screen);
+   if(screenArea<=500000&&screenArea<=budget){
+    budget-=screenArea;
+    if(!await textureFor(item,frame,false,screen,4,current))return
+   }else if(!textures.has(plan.id))return
+  }catch{return}
+ }
 }
 
 // Rotate the same low-resolution mesh in object space. Only the camera
