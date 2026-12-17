@@ -240,7 +240,7 @@ function touchRange(el){
   if(sliding||e.touches.length!==1||pointers.size)return;
   endGesture();
   const t=e.changedTouches[0],r=el.getBoundingClientRect(),fine=e.target!==el;
-  const radius=style?16:11,scale=(el.max-el.min)/max(1,r.width-2*radius);
+  const radius=style?parseFloat(getComputedStyle(el).getPropertyValue("--grip"))/2:11,scale=(el.max-el.min)/max(1,r.width-2*radius);
   const value=el.valueAsNumber,seek=+el.min+(t.clientX-r.left-radius)*scale;
   const jump=!fine&&Math.abs(seek-value)>scale*(radius+4);
   sliding={el,id:t.identifier,x:t.clientX,value:jump?seek:value,scale:fine?min(1/3,scale/2):scale,moved:jump};
