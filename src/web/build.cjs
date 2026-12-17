@@ -1,13 +1,16 @@
 const fs=require('node:fs'),path=require('node:path');
-process.chdir(__dirname);
-const read=f=>fs.readFileSync(f,'utf8');
-let page=read('../../dist/SantaStudio.html');
-if(page.includes('clothContacts'))throw Error('Unexpected baseline');
+const read=f=>fs.readFileSync(path.resolve(__dirname,f),'utf8');
+// All web channels use this template. Only beta switches the studio engine.
+function buildWeb(channel='production',revision='local'){
+const beta=channel==='beta',test=channel!=='production';
+if(!['production','preview','beta'].includes(channel)||!/^(local|[a-f0-9]{40})$/.test(revision))throw Error('Invalid target');
+let page=read(beta?'../../dist/SantaStudio-beta.html':'../../dist/SantaStudio.html');
+if(page.includes('clothContacts')!==beta||page.includes('id="headTab"')!==beta)throw Error('Unexpected baseline');
 function replace(a,b){
  if(typeof a==='string'?(page.split(a).length!==2):!a.test(page))throw Error('Baseline not matched '+a);
  page=page.replace(a,()=>b);
 }
-// Only the standalone and preview builds start with a sample photo.
+// Only the offline standalone builds start with a sample photo.
 replace(/ src="data:image\/jpeg;base64,[A-Za-z0-9+/=]+"/,'');
 replace('<link rel="icon" href="data:,">',[
  '<meta name="description" content="给头像戴顶红白圣诞帽。选图、换帽子，在图上调整位置和方向，原尺寸保存。">',
@@ -46,10 +49,28 @@ replace('const url=URL.createObjectURL(blob),a=document.createElement(\'a\');',[
 ].join('\n'));
 replace('function renderThumbs(){','function renderThumbs(){\n if(body.classList.contains("arriving"))return;');
 replace('</script>', ['platforms.js','sources.js','direct.js','discord.js','connect.js','crop.js','arrival.js'].map(read).join('\n')+'\n</script>');
+if(test){
+ const tab=(experiment,label)=>experiment===beta?`<span aria-current="page">${label}</span>`:
+  `<a href="${experiment?'./beta.html':'./'}">${label}</a>`;
+ replace('<title>gimmeahat'+(beta?' · Beta':'')+'</title>',`<title>gimmeahat · ${channel}</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="santa-test-commit" content="${revision}">`);
+ replace('<div class="actions">',`<nav id="testNav" aria-label="测试版本" title="${revision.slice(0,10)}">${tab(false,'常规')}${tab(true,'实验')}</nav>
+ <div class="actions">`);
+ replace('</style>',read('test-nav.css')+'\n</style>');
+ replace("'gimmeahat-draft-'+(body.classList.contains('arriving')?'web':document.title)", "'santa-test-draft-"+channel+"'");
+ page=page.replaceAll("'hat-language'","'santa-test-language'");
+}
 if(/data:image\/jpeg;base64|phonx|Weixin Image|[A-Za-z]:\\Users/i.test(page))throw Error('Private path or original file');
 new Function(page.split('<script>')[1].split('</script>')[0]);
-const output='../../dist/web/';
+return page
+}
+module.exports=buildWeb;
+if(require.main===module){
+const output=path.resolve(__dirname,'../../dist/web')+'/';
 fs.mkdirSync(output,{recursive:true});
+const page=buildWeb();
 fs.writeFileSync(output+'index.html',page);
-for(const file of ['qq.php','discord.php','social.php','providers.php','network.php','telegram.php','rednote.php','xhs.php','preview.png'])fs.copyFileSync(file,output+file);
+for(const file of ['qq.php','discord.php','social.php','providers.php','network.php','telegram.php','rednote.php','xhs.php','preview.png'])fs.copyFileSync(path.join(__dirname,file),output+file);
 console.log('Built',Buffer.byteLength(page),'bytes');
+}

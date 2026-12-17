@@ -88,7 +88,9 @@ const arrival=(()=>{
   if(!form.hidden)field.focus()
  };
  for(const [key,p] of Object.entries(platforms))picker.add(new Option(p.name,key));
- const discordEntry=discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord');
+ // Test pages are static and never initiate production authorization.
+ const testPage=!!$('#testNav');
+ const discordEntry=!testPage&&(discordFlow.force||(!socialFlow.force&&!socialFlow.malformed&&detectPlatform('','',location.search)==='discord'));
  // Stay on the picker until a draft, upload or authorized avatar is ready.
  const directEditor=!discordEntry&&!new URLSearchParams(location.search).has('import');
  picker.value=discordEntry?'discord':'';
@@ -230,7 +232,7 @@ const arrival=(()=>{
  }
  async function initialize(selected=false){
   if(!selected&&!discordEntry){
-   if(directEditor&&!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)await draft.restore();
+   if(directEditor&&(testPage||(!socialFlow.callback&&!socialFlow.force&&!socialFlow.malformed)))await draft.restore();
    body.classList.remove('looking');return
   }
   const key=picker.value,platform=platforms[key];

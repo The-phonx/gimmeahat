@@ -1,0 +1,8 @@
+#testNav{display:flex;align-items:center;font-size:13px;line-height:1.4}
+#testNav :is(a,span){display:grid;place-items:center;min-height:40px;padding:0 10px;white-space:nowrap;color:var(--muted);text-decoration:none}
+#testNav span{font-weight:650;color:var(--ink);text-decoration:underline;text-underline-offset:6px}
+#testNav a:active{opacity:.55}
+#testNav a:focus-visible{outline:2px solid currentColor}
+.importOnly header{display:contents}
+.importOnly header>:not(#testNav),.importOnly #socialImports{display:none}
+.importOnly #testNav{position:fixed;z-index:2;top:clamp(20px,4vmin,44px);left:50%;transform:translateX(-50%)}

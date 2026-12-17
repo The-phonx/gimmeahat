@@ -10,17 +10,15 @@ async page=>{
    t.setDefaultTimeout(8000);
    t.on('pageerror',e=>errors.push(e.message));
    await t.addInitScript(()=>{let seed=777;Math.random=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)});
-   if(local&&!preview)await t.route(root+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:'dist/web/index.html',contentType:'text/html'}):r.continue());
    const url=root+(preview?'test/':'');
+   if(local)await t.route(url+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:preview?'dist/test/index.html':'dist/web/index.html',contentType:'text/html'}):r.continue());
    await t.goto(url);
-   if(preview)await t.waitForFunction(()=>!!view?.sprite);
-   else{
-    await t.locator('#importImage').waitFor({state:'visible'});
-    await t.keyboard.press('Escape');
-    if(await t.locator('#trySample,#face[src]').count()||await t.locator('.stage').isVisible())throw Error('Unexpected example or empty editor');
-   }
+   await t.locator('#importImage').waitFor({state:'visible'});
+   await t.keyboard.press('Escape');
+   if(await t.locator('#trySample,#face[src]').count()||await t.locator('.stage').isVisible())throw Error('Unexpected example or empty editor');
+   if(await t.locator('#testNav').isVisible()!==preview||await t.locator('#discordImport').isVisible()===preview)throw Error('Unexpected channel entry');
    const ready=t.waitForEvent('filechooser');
-   await t.locator(preview?'#load':'#importImage').tap();
+   await t.locator('#importImage').tap();
    await (await ready).setFiles('assets/sample.jpg');
    await t.waitForFunction(()=>custom&&face.naturalWidth===495&&!!view?.sprite);
    const ui=await t.evaluate(()=>({
@@ -31,6 +29,10 @@ async page=>{
     box:['load','save','holder','random'].map(id=>{const {width,height}=document.getElementById(id).getBoundingClientRect();return [width,height]})
    }));
    if(!ui.direct||ui.controls!==preview||ui.head||!ui.worker||!ui.fit)throw Error(JSON.stringify(ui));
+   await t.locator('#adjust').tap();
+   const actions=await t.evaluate(()=>Array.from(document.querySelectorAll('button,input,select')).filter(el=>el.getClientRects().length).map(el=>[el.id,el.title,el.innerText]));
+   if(!preview&&JSON.stringify(results[0].actions)!==JSON.stringify(actions))throw Error('Editor control mismatch');
+   await t.locator('#adjust').tap();
    await t.waitForTimeout(900);
    await t.locator('#random').tap();
    const download=t.waitForEvent('download');
@@ -43,7 +45,7 @@ async page=>{
    await t.reload();
    await t.waitForFunction(()=>custom&&!!view?.sprite);
    if(before!==await t.evaluate(()=>JSON.stringify(s)))throw Error('Draft mismatch');
-   results.push({preview,...ui,download:png.suggestedFilename()});
+   results.push({preview,...ui,actions,download:png.suggestedFilename()});
    if(!preview){
     const social=await ctx.newPage();
     social.setDefaultTimeout(6500);
@@ -59,5 +61,5 @@ async page=>{
   }finally{await ctx.close()}
  }
  if(errors.length)throw Error(errors.join(' | '));
- return results
+ return results.map(r=>r.actions?{...r,actions:r.actions.length}:r)
 }

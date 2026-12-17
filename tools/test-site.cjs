@@ -1,99 +1,103 @@
-/* Build from a Git snapshot. Only --publish can update dazezhang.com/santa/test/. */
+/* Build only committed source. --preview keeps the live beta byte-for-byte. */
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {execFileSync:run}=require('node:child_process');
 process.chdir(path.resolve(__dirname,'..'));
 const git=(...args)=>run('git',args,{encoding:'utf8'}).trim();
-const commit=git('rev-parse','HEAD'), short=commit.slice(0,10);
+const mode=process.argv[2]||'',publish=!!mode,previewOnly=mode==='--preview';
+if(!['','--preview','--publish'].includes(mode)||process.argv.length>3)
+ throw Error('Usage: node tools/test-site.cjs [--preview | --publish]');
+const commit=git('rev-parse','HEAD');
 if(!/^[a-f0-9]{40}$/.test(commit))throw Error('Expected a Git commit');
-const publish=process.argv[2]==='--publish';
-if(process.argv.length!==(publish?3:2))throw Error('Usage: node tools/test-site.cjs [--publish]');
-if(publish && (git('branch','--show-current')!=='main'||git('status','--porcelain')))
- throw Error('Publish from a clean main branch only');
 const out=path.resolve('output/test-site',commit);
 fs.mkdirSync(out,{recursive:true});
-const snapshot=fs.mkdtempSync(path.join(out,'build-'));
-const tar=path.join(snapshot,'source.tar');
-run('git',['archive','--format=tar','-o',tar,commit,'src/studio','assets/sample.jpg','src/web/bear.svg']);
-run('tar',['-xf',tar,'-C',snapshot]);
-const bear='data:image/svg+xml;base64,'+fs.readFileSync(path.join(snapshot,'src/web/bear.svg')).toString('base64');
-const files=[];
-for(const beta of [false,true]){
- run(process.execPath,['src/studio/build.cjs',...(beta?['--beta']:[])],{cwd:snapshot,stdio:'inherit'});
- let html=fs.readFileSync(path.join(snapshot,'dist',beta?'SantaStudio-beta.html':'SantaStudio.html'),'utf8');
- function replace(key,value){
-  if(html.split(key).length!==2)throw Error('Missing or ambiguous template: '+key);
-  html=html.replace(key,()=>value);
+const assertCurrent=()=>{
+ if(git('branch','--show-current')!=='main'||git('rev-parse','HEAD')!==commit)throw Error('Only the current main commit may be published');
+};
+const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
+function build(){
+ const snapshot=fs.mkdtempSync(path.join(out,'build-'));
+ const tar=path.join(snapshot,'source.tar');
+ run('git',['archive','--format=tar','-o',tar,commit,'src/studio','assets/sample.jpg','src/web']);
+ run('tar',['-xf',tar,'-C',snapshot]);
+ const buildWeb=require(path.join(snapshot,'src/web/build.cjs'));
+ const files=[];
+ for(const channel of previewOnly?['preview']:['preview','beta']){
+  const beta=channel==='beta';
+  run(process.execPath,['src/studio/build.cjs',...(beta?['--beta']:[])],{cwd:snapshot,stdio:'inherit'});
+  const html=buildWeb(channel,commit);
+  for(const key of ['importImage','testNav','random','save','adjust','upload'])
+   if(!html.includes('id="'+key+'"'))throw Error('Missing control '+key);
+  if(!html.includes('santa-test-draft-'+channel)||!html.includes('content="'+commit+'"')||
+     /id="face"[^>]*src=|id="trySample"|data:image\/jpeg;base64/.test(html))throw Error('Invalid test entry');
+  const name=beta?'beta.html':'index.html',data=Buffer.from(html);
+  fs.writeFileSync(path.join(out,name),data);
+  console.log(sha(data),name);files.push({name,data,sha:sha(data)});
  }
- const channel=beta?'beta':'preview';
- replace('<title>gimmeahat'+(beta?' · Beta':'')+'</title>',`<title>gimmeahat · ${channel}</title>
-<meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="referrer" content="no-referrer">
-<meta name="santa-test-commit" content="${commit}">`);
- replace(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/,bear);
- replace('original.circumference=100;', 'Object.assign(original,{circumference:100,x:.47,y:.345,size:51});');
- replace("'gimmeahat-draft-'+(body.classList.contains('arriving')?'web':document.title)", "'santa-test-draft-"+channel+"'");
- html=html.replaceAll("'hat-language'","'santa-test-language'");
- const tab=(experiment,label)=>experiment===beta?`<span aria-current="page">${label}</span>`:
-  `<a href="${experiment?'./beta.html':'./'}">${label}</a>`;
- replace('<div class="actions">',`<nav id="testNav" aria-label="测试版本" title="${short}">${tab(false,'常规')}${tab(true,'实验')}</nav>
- <div class="actions">`);
- replace('</style>',`
-#testNav{display:flex;align-items:center;font-size:13px;line-height:1.4}
-#testNav :is(a,span){display:grid;place-items:center;min-height:40px;padding:0 10px;white-space:nowrap;color:var(--muted);text-decoration:none}
-#testNav span{font-weight:650;color:var(--ink);text-decoration:underline;text-underline-offset:6px}
-#testNav a:active{opacity:.55}
-#testNav a:focus-visible{outline:2px solid currentColor}
-</style>`);
- replace("language=lang;document.documentElement.lang=",`document.querySelectorAll('#testNav>*').forEach((node,i)=>node.textContent=({zh:['常规','实验'],en:['Preview','Beta'],ja:['通常','実験']})[lang][i]);
- language=lang;document.documentElement.lang=`);
- if(html.includes('clothContacts')!==beta||html.includes('id="headTab"')!==beta)throw Error('Channel mismatch');
- new Function(html.split('<script>')[1].split('</script>')[0]);
- const name=beta?'beta.html':'index.html',data=Buffer.from(html);
- fs.writeFileSync(path.join(out,name),data);
- const sha=crypto.createHash('sha256').update(data).digest('hex');
- console.log(sha,name);files.push({name,data,sha});
+ return files;
 }
-console.log(out);
-if(!publish)process.exit(0);
-if(git('rev-parse','HEAD')!==commit)throw Error('Revision changed while building');
-// A version holds exactly two HTML files outside the public root. Change only the test link.
-const root='/var/www/santa-studio-test',site='/var/www/dazezhang.com/santa';
-const remote=`set -eu
+function deploy(files){
+ assertCurrent();
+ const root='/var/www/santa-studio-test',site='/var/www/dazezhang.com/santa';
+ const remote=`set -eu
 umask 022
 cd ${site}
 test "$(pwd -P)" = "${site}"
-test -f index.html
-before=$(sha256sum index.html)
 base=${root}
 test ! -L "$base"
-mkdir -p "$base"
 test "$(stat -c %u "$base")" = 0
 exec 9>"$base/.lock"
-flock -n 9
-if [ -e test ] || [ -L test ]; then
- test -L test
- readlink test | grep -Eq '^${root}/[a-f0-9]{40}$'
-fi
+flock -w 20 9
+test -L test
+readlink test | grep -Eq '^${root}/[a-f0-9]{40}(-[a-f0-9]{64})?$'
+before=$(sha256sum index.html${previewOnly?' test/beta.html':''})
 stage=$(mktemp -d "$base/stage.XXXXXXXX")
 chmod 755 "$stage"
 trap 'rm -f "$stage/index.html" "$stage/beta.html" "$stage/link"; rmdir "$stage" 2>/dev/null || true' EXIT
-${files.map(f=>`printf %s '${f.data.toString('base64')}' | base64 -d > "$stage/${f.name}"`).join('\n')}
-dest="$base/${commit}"
+${files.map(f=>`printf %s '${f.data.toString('base64')}' | base64 -d > "$stage/${f.name}"
+echo "${f.sha}  $stage/${f.name}" | sha256sum -c -`).join('\n')}
+${previewOnly?`test -f test/beta.html
+test ! -L test/beta.html
+cp test/beta.html "$stage/beta.html"`:''}
+beta=$(sha256sum "$stage/beta.html" | cut -d' ' -f1)
+dest="$base/${commit}-$beta"
+test ! -L "$dest"
 if [ ! -e "$dest" ]; then
  mkdir "$dest"
  mv "$stage/index.html" "$stage/beta.html" "$dest/"
 fi
-test ! -L "$dest"
-${files.map(f=>`echo "${f.sha}  $dest/${f.name}" | sha256sum -c -`).join('\n')}
+echo "${files[0].sha}  $dest/index.html" | sha256sum -c -
+echo "$beta  $dest/beta.html" | sha256sum -c -
 ln -s "$dest" "$stage/link"
 mv -Tf "$stage/link" test
 echo "$before" | sha256sum -c -
 readlink test
 `;
-run('plink',['-batch','-load','hetzner','-l','root','sh -s'],{input:remote,stdio:['pipe','inherit','inherit']});
-for(const f of files){
- const url='https://dazezhang.com/santa/test/'+(f.name==='index.html'?'':f.name);
- const body=run('curl.exe',['-fsS','--retry','2','--max-time','15',url]);
- if(!body.equals(f.data))throw Error('Public HTML differs: '+url);
- console.log('Verified '+url);
+ run('plink',['-batch','-load','hetzner','-l','root','sh -s'],{input:remote,timeout:45000,stdio:['pipe','inherit','inherit']});
+ for(const f of files){
+  const url='https://dazezhang.com/santa/test/'+(f.name==='index.html'?'':f.name);
+  const body=run('curl.exe',['-fsS','--retry','2','--max-time','12',url],{timeout:40000});
+  if(!body.equals(f.data))throw Error('Public HTML differs: '+url);
+  console.log('Verified '+url+' '+commit);
+ }
+}
+// Serialize simultaneous commits from the shared checkout and discard superseded builds.
+function publishCurrent(){
+ const lock=path.resolve(out,'../publish.lock');
+ const until=Date.now()+60000;
+ for(;;){
+  assertCurrent();
+  try{fs.mkdirSync(lock);break}
+  catch(e){
+   if(e.code!=='EEXIST'||Date.now()>=until)throw e;
+   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,250)
+  }
+ }
+ try{deploy(build())}finally{fs.rmdirSync(lock)}
+}
+if(!publish)build();
+else{
+ const log=path.resolve(out,'../publish.log');
+ const record=status=>fs.appendFileSync(log,[new Date().toISOString(),commit,mode,status].join(' ')+'\n');
+ try{publishCurrent();record('verified')}
+ catch(e){record('FAILED');throw e}
 }

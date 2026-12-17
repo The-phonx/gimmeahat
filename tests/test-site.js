@@ -1,6 +1,7 @@
 // playwright-cli run-code --filename tests/test-site.js
 async page=>{
- const tab=await page.context().newPage(),errors=[];
+ const ctx=await page.context().browser().newContext({locale:'zh-CN',isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
+ const tab=await ctx.newPage(),errors=[];
  tab.on('pageerror',error=>errors.push(error.message));
  tab.setDefaultTimeout(6500);
  const samples=[];
@@ -8,7 +9,8 @@ async page=>{
   await tab.setViewportSize({width:390,height:844});
   await tab.goto('https://dazezhang.com/santa/test/');
   for(const beta of [false,true]){
-   await tab.waitForFunction(()=>!!view?.sprite);
+   await tab.locator('#importImage').waitFor({state:'visible'});
+   if(!await tab.locator('#testNav').isVisible()||await tab.locator('#face[src]').count())throw Error('Unexpected picker');
    const state=await tab.evaluate(()=>({
     revision:document.querySelector('meta[name="santa-test-commit"]').content,
     beta:!!document.querySelector('#headTab'),worker:!!rasterQueue?.available,
@@ -16,9 +18,9 @@ async page=>{
     lang:document.documentElement.lang,nav:document.querySelector('#testNav').innerText
    }));
    if(state.beta!==beta||!state.defaultPhoto||!state.fit||!state.revision)throw Error(JSON.stringify(state));
-   if(beta&&samples[0].revision!==state.revision)throw Error('Channel revision mismatch');
-   await tab.locator('#language').selectOption('zh');
-   await tab.locator('#upload').setInputFiles('assets/sample.jpg');
+   const ready=tab.waitForEvent('filechooser');
+   await tab.locator('#importImage').tap();
+   await (await ready).setFiles('assets/sample.jpg');
    await tab.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite);
    await tab.locator('#random').click();
    const download=tab.waitForEvent('download');
@@ -38,5 +40,5 @@ async page=>{
   await tab.waitForFunction(()=>custom&&face.naturalWidth===495&&view?.sprite);
   if(errors.length)throw Error(errors.join(' | '));
   return samples
- }finally{await tab.close()}
+ }finally{await ctx.close()}
 }
