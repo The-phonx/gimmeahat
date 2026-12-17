@@ -52,8 +52,12 @@ body{display:flow-root;overflow:clip}
 #handles i{width:18px;height:18px;pointer-events:none}
 #handle,#turn{cursor:grab}
 .dragging #handles{opacity:0;pointer-events:none}.dragging #handles button{pointer-events:none}
-.dragging #handles:has(.tracking){opacity:1}
-.dragging #handles button:not(.tracking){visibility:hidden}
+body:not(.model) #handles button{width:38px;height:38px;background:#fff;color:#101114;box-shadow:0 1px 5px #1113,0 0 0 1px #1112}
+body:not(.model) #handles button::after{inset:-3px}
+body:not(.model) #handles i{width:21px;height:21px}
+body:not(.model) #handles i svg{stroke-width:1.65}
+body:not(.model) #handles button:is(:active,.tracking){background:var(--ink);color:white}
+body.dragging:not(.model) #handles{opacity:1}
 .tools{height:60px}
 .group button{position:relative;isolation:isolate;width:40px;height:40px;color:#46484c;border-radius:50%;touch-action:none;-webkit-touch-callout:none}
 /* Keep the circle square even when the touch target is taller than it is wide. */

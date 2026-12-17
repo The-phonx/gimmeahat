@@ -325,22 +325,27 @@ grips.onclick=()=>{
  grips.setAttribute('aria-pressed',visible);
  $('#handles').hidden=!visible;draft.save()
 };
-// Screen-space arc measured down from the leftmost point of the head.
-let gripAngle=45*rad;
 function positionHandle(){
- if(!view||(drag&&!drag.grip)||pinch)return;
+ if(!view||(!avatar&&(drag||pinch)))return;
  const {x,y,u}=view,edge=23;
+ $('#handles').hidden=grips.getAttribute('aria-pressed')!=='true';
+ if(avatar){
+  // The virtual head circle stays independent of roll and hanging fabric.
+  const radius=.922*shape(s).fit*min(view.w,view.h)*s.size/222;
+  const halfGap=28,limit=card.clientHeight-edge;
+  const cx=clamp(holder.offsetLeft+s.x*view.w,edge+halfGap,card.clientWidth-edge-halfGap);
+  const cy=holder.offsetTop+s.y*view.h;
+  const row=clamp(cy+radius+17+19,edge,limit);
+  handle.style.left=cx-halfGap+'px';turn.style.left=cx+halfGap+'px';
+  handle.style.top=turn.style.top=row+'px';
+  return
+ }
  const X=x+holder.offsetLeft,Y=y+holder.offsetTop;
- const radius=.922*shape(s).fit*(avatar?min(view.w,view.h)*s.size/222:u);
- const a=avatar?gripAngle:s.roll*rad;
- const c=cos(a),sn=sin(a),length=46;
- // The chord keeps the touch targets apart even on a small head.
- const dx=avatar?length*sn:length*cos(a+.83)*s.mirror;
- const dy=avatar?length*c:length*sin(a+.83);
- const distance=Math.sqrt(max(48,radius+21)**2-(length/2)**2);
+ const radius=.922*shape(s).fit*u;
+ const a=s.roll*rad,c=cos(a),sn=sin(a);
+ const dx=46*cos(a+.83)*s.mirror,dy=46*sin(a+.83);
  const left=max(44,radius+21),down=radius*(.16+.12*abs(sin(s.pitch*rad)));
- const ox=avatar?X-distance*c-dx/2:X-(left*c+down*sn)*s.mirror;
- const oy=avatar?Y+distance*sn-dy/2:Y-left*sn+down*c;
+ const ox=X-(left*c+down*sn)*s.mirror,oy=Y-left*sn+down*c;
  const anchor=(pos,delta,limit)=>clamp(pos,edge-min(0,delta),limit-edge-max(0,delta));
  const width=card.clientWidth,height=card.clientHeight;
  let tx=anchor(ox,dx,width),ty=anchor(oy,dy,height);
@@ -353,14 +358,7 @@ function positionHandle(){
   return false
  }
  const blocked=(px,py)=>overlaps(px,py)||overlaps(px+dx,py+dy);
- if(avatar&&view.hit){
-  // Clear the brim along the same ray, never switching sides.
-  for(let r=5;blocked(tx,ty);r+=5){
-   const px=anchor(ox-r*c,dx,width),py=anchor(oy+r*sn,dy,height);
-   if(px===tx&&py===ty)break;
-   tx=px;ty=py
-  }
- }else if(!avatar&&view.hit&&blocked(tx,ty)){
+ if(view.hit&&blocked(tx,ty)){
   const startX=tx,startY=ty;
   // Search outward from the brim, keeping the pair together at canvas edges.
   search:for(let r=5;r<hypot(width,height);r+=5){
@@ -375,8 +373,6 @@ function positionHandle(){
  const hx=tx+dx,hy=ty+dy;
  handle.style.left=hx+'px';handle.style.top=hy+'px';
  turn.style.left=tx+'px';turn.style.top=ty+'px';
- handle.firstElementChild.style.transform=avatar?'rotate('+(Math.atan2(hy-Y,hx-X)/rad+45)+'deg)':'';
- $('#handles').hidden=grips.getAttribute('aria-pressed')!=='true'
 }
 
 function controls(){
@@ -633,7 +629,7 @@ function begin(e){
  // Keep the grip stable even when the photo edge puts it near the pivot.
  const angle=Math.atan2(dy,dx),radius=max(48,hypot(dx,dy));
  drag={x,y,st:{...s},moved:false,angle:angle/rad,radius,
-  gripAngle,lastAngle:angle/rad,grip:avatar?e.target.closest('#handles button'):null,
+  grip:avatar?e.target.closest('#handles button'):null,
   vx:radius*Math.cos(angle),vy:radius*Math.sin(angle),
   action:e.target.closest('[data-action]')?.dataset.action||(avatar?'move':'turn')};
 }
@@ -652,6 +648,7 @@ function move(e){
    s.x=clamp(p.x+k*(dx*Math.cos(a)-dy*Math.sin(a))/view.w);
    s.y=clamp(p.y+k*(dx*Math.sin(a)+dy*Math.cos(a))/view.h)
   }
+  if(avatar)positionHandle();
   update(true);return
  }
  if(!drag)return;
@@ -673,12 +670,8 @@ function move(e){
   s.x=clamp(o.x+dx);s.y=clamp(o.y+dy);
   tug((x-old[0])*view.w*s.mirror/max(25,view.u),0) // @beta
  }
- if(drag.grip){
-  const angle=Math.atan2(drag.vy+dy*view.h,drag.vx+dx*view.w)/rad;
-  gripAngle=clamp(gripAngle-wrap(angle-drag.lastAngle)*rad,32*rad,58*rad);
-  drag.lastAngle=angle;
-  drag.grip.classList.add('tracking');positionHandle()
- }
+ if(drag.grip)drag.grip.classList.add('tracking');
+ if(avatar)positionHandle();
  update(true)
 }
 function release(e){
@@ -689,7 +682,6 @@ function release(e){
  }
  const tap=drag&&!drag.moved&&drag.action==='move'&&e.type==='pointerup';
  const origin=drag;
- if(origin?.grip&&e.type!=='pointerup')gripAngle=origin.gripAngle;
  origin?.grip?.classList.remove('tracking');
  drag=pinch=null;body.classList.remove('dragging');finish();
  if(origin?.grip)positionHandle();
