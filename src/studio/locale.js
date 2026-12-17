@@ -1,5 +1,12 @@
 // The same labels serve the icon tooltips and screen readers.
 const translations={
+ cropTitle:['裁剪头像','Crop photo','画像を切り抜く'],
+ cropHint:['拖动选框调整位置，拖动四角调整大小。','Drag the frame to move it. Drag a corner to resize.','枠をドラッグして移動し、四隅でサイズを調整します。'],
+ saveHelp:['也可以长按图片保存。','You can also press and hold the image to save it.','画像を長押しして保存することもできます。'],
+ hideLink:['收起链接输入框','Hide URL field','入力欄を閉じる'],
+ accountName:['用户名或主页链接','Username or profile URL','ユーザー名またはプロフィールURL'],
+ qqNumber:['QQ 号','QQ number','QQ番号'],
+ connectError:['未能获取头像，请重试或选择本机图片。','Couldn’t load the avatar. Try again or choose a photo.','画像を取得できません。再試行するか端末の画像を選択してください。'],
  retry:['重新授权','Reconnect','再認証'],lookup:['获取头像','Fetch avatar','画像を取得'],moreSources:['更多来源','More sources','他の方法'],useLink:['图片链接','Image URL','画像リンク'],handleInput:['账号或头像图片链接','Account or image URL','アカウントまたは画像URL'],
  language:['语言','Language','言語'],importImage:['拖入或选择图片','Drop or choose an image','画像をドロップまたは選択'],
  load:['换头像','Change photo','画像を変更'],save:['保存头像','Save avatar','アバターを保存'],saveHat:['保存帽子','Save hat','帽子を保存'],
@@ -59,6 +66,8 @@ function labelControl(node,text){
  if(node.matches('button,a,select,label'))node.title=text
 }
 function localize(){
+ labelControl($('#adjust'),tr(panel==='parameters'?'closeResult':'adjust'));
+ labelControl($('#parameterTabs'),tr('adjust'));
  for(const key of ['save','model','handle','load','pinAvatar']){
   const node=$('#'+key);
   const label=!avatar?({save:'saveHat',model:'back',handle:'tilt'}[key]||key):key;
@@ -75,12 +84,15 @@ function setLanguage(lang){
   const names=tr(key).split(' ');nodes.forEach((btn,i)=>labelControl(btn,names[i]))
  }
  for(const node of document.querySelectorAll('[data-text]'))node.textContent=tr(node.dataset.text);
+ for(const node of document.querySelectorAll('[data-placeholder]'))node.placeholder=tr(node.dataset.placeholder);
+ const link=$('#useLink');
+ if(link?.dataset.text)labelControl(link,tr(link.dataset.text));
  labelControl($('.language'),tr('language'));
  if($('#platform'))$('#platform').options[0].textContent=tr('platform');
  localize()
 }
 function installLanguage(){
- for(const [id,name] of Object.entries({moreSources:'layers',album:'image',screenshot:'crop',fileDownload:'download',nativeShare:'share',cancelCrop:'back',closeResult:'check',cut:'check',link:'share'})){
+ for(const [id,name] of Object.entries({moreSources:'layers',link:'share'})){
   const el=$('#'+id);if(el)el.innerHTML=icon(name)
  }
  setLanguage(language);

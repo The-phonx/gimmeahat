@@ -8,8 +8,8 @@ const arrival=(()=>{
  function say(message='',info=false){
   if(!visible()&&message){toast(message);return}
   notice.classList.toggle('info',info);
-  notice.innerHTML=message?icon(info?'check':'warning'):'';
-  notice.title=message?(language==='zh'?message:tr(info?'success':'invalid')):'';
+  notice.title=message?(language==='zh'?message:tr(info?'success':picker.value?'connectError':'invalid')):'';
+  notice.textContent=notice.title;
   notice.setAttribute('aria-label',notice.title)
  }
  function quick(){
@@ -19,14 +19,14 @@ const arrival=(()=>{
   if(on&&(p.lookup||p.imageLink)){
    if(form.parentElement!==direct)direct.insertBefore(form,$('#moreSources'));
    form.hidden=false;
-   field.placeholder='';
+   field.placeholder=tr(field.dataset.placeholder);
    $('#directTip').hidden=true
   }else{
    if(form.parentElement!==$('#arrival')){
     $('#arrival').insertBefore(form,$('#methods'));
     if(p?.imageLink)setLinkVisible($('#useLink').getAttribute('aria-expanded')==='true'||!!field.value)
    }
-   field.placeholder='';
+   field.placeholder=field.dataset.placeholder?tr(field.dataset.placeholder):'';
    $('#directTip').hidden=false;
    if(on){
     $('#directTip').textContent=''
@@ -36,7 +36,7 @@ const arrival=(()=>{
  }
  function stop(){
   pending++;request?.abort();request=null;
-  submit.disabled=false;submit.innerHTML=icon('next');
+  submit.disabled=false;submit.textContent=tr('lookup');
   field.readOnly=false
  }
  function enter(){
@@ -53,18 +53,22 @@ const arrival=(()=>{
   const key=picker.value,p=platforms[key],viaId=!!p?.lookup;
   $('#useLink').hidden=!p?.imageLink;
   $('#useLink').setAttribute('aria-expanded','false');
-  $('#useLink').innerHTML=icon('linkIcon');
+  $('#useLink').dataset.text='useLink';
+  $('#useLink').textContent=tr('useLink');
+  labelControl($('#useLink'),tr('useLink'));
   body.classList.toggle('lookupMode',viaId);
-  $('#pickLabel').innerHTML=icon('layers');
-  $('#askTitle').textContent=p?p.name+' 头像':'选择头像';
+  $('#pickLabel').dataset.text='platform';
+  $('#pickLabel').textContent=tr('platform');
+  $('#askTitle').textContent=p?p.name:tr('album');
   const tip=$('#platformTip');tip.replaceChildren();
   if(p?.profile){
    const a=document.createElement('a');a.href=p.profile;a.rel='noopener noreferrer';a.target='_blank';
    a.innerHTML=icon('face');labelControl(a,tr('platform'));tip.append(' ',a)
   }
-  form.hidden=!viaId;field.value='';
+  form.hidden=!viaId;field.value='';delete field.dataset.placeholder;
   if(viaId||p?.imageLink){
-   field.placeholder='';
+   field.dataset.placeholder=p.imageLink?'useLink':key==='qq'?'qqNumber':'accountName';
+   field.placeholder=tr(field.dataset.placeholder);
    field.inputMode=key==='qq'?'numeric':'text';
    field.maxLength=p.imageLink?4096:512;
    $('#lookupInfo').textContent=p.imageLink?'仅支持 '+p.name+' 的头像图片地址，直接从平台读取。':key==='qq'?'本站向腾讯请求 640 像素版，实际尺寸以返回图片为准。':'点击后会把用户名发给 '+(p.remote||'Unavatar')+' 查询公开头像。'
@@ -74,7 +78,9 @@ const arrival=(()=>{
  function setLinkVisible(open){
   form.hidden=!open;
   $('#useLink').setAttribute('aria-expanded',String(open));
-  $('#useLink').innerHTML=icon(open?'back':'linkIcon');
+  $('#useLink').dataset.text=open?'hideLink':'useLink';
+  $('#useLink').textContent=tr($('#useLink').dataset.text);
+  labelControl($('#useLink'),$('#useLink').textContent);
   body.classList.toggle('lookupMode',open);$('#album').classList.toggle('dark',!open);
  }
  $('#useLink').onclick=()=>{
@@ -192,7 +198,7 @@ const arrival=(()=>{
   resultURL=URL.createObjectURL(blob);
   $('#outputTitle').textContent=tr(name==='完整试戴.png'?'full':name==='圣诞头像.png'?'save':'saveHat');
   $('#resultImg').src=resultURL;$('#fileDownload').href=resultURL;$('#fileDownload').download=name;
-  $('#saveHelp').textContent='';
+  $('#saveHelp').textContent=tr('saveHelp');
   shareFile=new File([blob],name,{type:blob.type});
   send.hidden=true;
   try{send.hidden=!(navigator.share&&navigator.canShare?.({files:[shareFile]}))}catch{}
@@ -200,7 +206,7 @@ const arrival=(()=>{
  }
  send.onclick=async()=>{
   try{await navigator.share({files:[shareFile]})}
-  catch(e){if(e.name!=='AbortError')$('#saveHelp').innerHTML=icon('warning');labelControl($('#saveHelp'),tr('error'))}
+  catch(e){if(e.name!=='AbortError')$('#saveHelp').textContent=tr('error')}
  };
  $('#closeResult').onclick=()=>result.close();
  result.onclose=()=>{

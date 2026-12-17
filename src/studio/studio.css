@@ -63,7 +63,8 @@ body{overflow-x:clip}
 #parameterHelp{padding-right:10px;font-size:13px;line-height:1.35}
 @media(max-width:410px),(max-height:650px){#parameterHelp{font-size:12px}}
 #adjust,#random,#reset{padding:0 5px}
-#adjust[aria-expanded=true]{background:var(--ink);color:white}
+#adjust[aria-expanded=false] span,#adjust[aria-expanded=true] i{display:none}
+.dock>.bar #adjust[aria-expanded=true]{background:var(--ink);color:white;width:auto;padding:0 15px}
 #pages{height:clamp(384px,calc(46svh + 49px),489px)}
 .page{height:100%;display:flex;flex-direction:column;gap:14px;justify-content:center}
 .page>.bar,.page>h2{height:36px;flex:none;display:flex;align-items:center}

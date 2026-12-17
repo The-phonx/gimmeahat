@@ -29,13 +29,13 @@
  <form id="findAvatar" hidden>
   <div class="entryrow">
    <input id="handleInput" required type="text" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="go" spellcheck="false" aria-describedby="lookupInfo">
-   <button type="submit" id="lookup" class="dark">取头像</button>
+   <button type="submit" id="lookup" class="dark" data-text="lookup"></button>
   </div>
   <p id="lookupInfo" hidden></p>
  </form>
  <div class="entryrow" id="methods">
-  <button id="album"><i data-icon="image"></i>选头像原图</button>
-  <button id="screenshot">从截图提取</button>
+  <button id="album" data-text="album"></button>
+  <button id="screenshot" data-text="screenshot"></button>
  </div>
  <input hidden type="file" id="screenFile" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp">
  <p role="status" id="arrivalStatus"></p>
