@@ -196,7 +196,7 @@ const arrival=(()=>{
  };
  let resultURL='',shareFile=null,resultPhoto=null,returnFocus=null;
  const result=$('#result'),send=$('#nativeShare'),outside=$('#keepOutside'),download=$('#fileDownload');
- function setOutput(blob,name){
+ function setOutput(blob,name,mode){
   const file=new File([blob],name,{type:blob.type});
   const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
    (navigator.maxTouchPoints>1&&navigator.platform==='MacIntel');
@@ -204,28 +204,28 @@ const arrival=(()=>{
   try{canShare=!!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
   if(resultURL)releaseURL();
   resultURL=URL.createObjectURL(blob);
-  $('#outputTitle').textContent=tr(name==='完整试戴.png'?'full':name==='圣诞头像.png'?'save':'saveHat');
+  $('#outputTitle').textContent=tr(mode);
   $('#resultImg').src=resultURL;download.href=resultURL;download.download=name;
   $('#saveHelp').dataset.hint=$('#saveHelp').textContent=mobile||matchMedia('(pointer:coarse)').matches?tr('saveHelp'):'';
   shareFile=file;send.disabled=false;
   send.hidden=!canShare;
-  outside.setAttribute('aria-checked',name==='完整试戴.png')
+  outside.setAttribute('aria-checked',mode==='full')
  }
- function showResult(blob,name,trigger,render){
+ function showResult(blob,name,mode,trigger,render){
   returnFocus=trigger;resultPhoto=face;
   outside.hidden=!render;outside.disabled=false;
-  setOutput(blob,name);
-  const sizes=new Map([[name,blob]]);
+  setOutput(blob,name,mode);
+  const sizes=new Map([[mode,blob]]);
   outside.onclick=render?async function toggle(){
    const current=shareFile,expand=outside.getAttribute('aria-checked')!=='true';
-   const target=expand?'完整试戴.png':'圣诞头像.png';
+   const target=expand?'full':'save';
    outside.disabled=send.disabled=true;
    download.removeAttribute('href');
    try{
     const next=sizes.get(target)||await render(expand);
     if(current!==shareFile||!result.open||resultPhoto!==face)return;
     sizes.set(target,next);
-    setOutput(next,target)
+    setOutput(next,name,target)
    }catch{
     if(current===shareFile)$('#saveHelp').textContent=tr('error')
    }finally{

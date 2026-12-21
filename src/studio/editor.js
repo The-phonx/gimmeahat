@@ -797,6 +797,11 @@ function startingFit(photo){
  }catch{ /* A blocked canvas read should not block editing. */ }
  return fallback
 }
+function photoStem(name){
+ const base=(name||'').split(/[\\/]/).pop().trim();
+ const dot=base.lastIndexOf('.');
+ return (dot>0?base.slice(0,dot):base).replace(/[<>:"|?*\x00-\x1f]/g,'_').trim()||'avatar'
+}
 async function useFile(file,restore=false,source='本地图片',resume=null){
  if(!file&&!restore)return;
  const id=++seq;
@@ -823,6 +828,7 @@ async function useFile(file,restore=false,source='本地图片',resume=null){
   endGesture();
   // Commit the decoded element and its editing state in the same task.
   // A later rejected import must not leave a new photo over an old draft.
+  img.sourceName=file?.name||resume?.data?.sourceName||'';
   img.alt=face.alt;face.replaceWith(img);face=img;objectURL=file?src:null;
   if(old)URL.revokeObjectURL(old);
   custom=!restore;matched=info;
@@ -864,8 +870,9 @@ $('#full').onclick=$('#save').onclick=async e=>{
   }
   const blob=await renderOutput(full);
   if(face!==photo)return;
+  const outputName=withFace?photoStem(photo.sourceName)+'_hat.png':'红白圣诞帽.png';
   const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=full?'完整试戴.png':withFace?'圣诞头像.png':'红白圣诞帽.png';body.append(a);a.click();a.remove();
+  a.href=url;a.download=outputName;body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);toast(full?'已生成完整图':withFace?'已生成原尺寸头像':'已生成透明帽子')
  }catch{if(face===photo)toast('生成失败，请稍后重试')}
  finally{save.disabled=busy=false;saving=null;done()}

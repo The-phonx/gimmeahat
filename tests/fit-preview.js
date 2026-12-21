@@ -32,7 +32,7 @@ async page=>{
    });
    const saving=t.waitForEvent('download');await tap('#fileDownload');
    const file=await saving;
-   assert(full?'full PNG':'original PNG',data[3]&&!await file.failure()&&file.suggestedFilename()===(full?'完整试戴.png':'圣诞头像.png')&&
+   assert(full?'full PNG':'original PNG',data[3]&&!await file.failure()&&file.suggestedFilename()==='sample_hat.png'&&
     (full?data[1]>495&&data[2]===0:data[0]===495&&data[1]===495&&data[2]===255),data);
   }
   await tap('#save');await output(false);

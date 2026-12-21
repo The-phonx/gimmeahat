@@ -45,6 +45,7 @@ async page=>{
    await t.locator('#fileDownload').tap();
    const png=await download;
    if(await png.failure())throw Error('Failed download');
+   if(local&&png.suggestedFilename()!=='sample_hat.png')throw Error('Unexpected initial filename');
    const file='output/playwright/production-'+(preview?'preview':local?'candidate':'live')+'.png';
    await png.saveAs(file);
    await t.locator('#closeResult').tap();
@@ -67,6 +68,7 @@ async page=>{
    await t.waitForFunction(()=>!arrival.visible()&&face.naturalWidth===1024);
    await t.locator('#save').tap();
    await t.waitForFunction(()=>document.querySelector('#result[open] #resultImg')?.naturalWidth===1024);
+   if(local&&await t.locator('#fileDownload').getAttribute('download')!=='preview_hat.png')throw Error('Previous filename survived replacement');
    results.push({preview,...ui,actions,download:png.suggestedFilename(),replaced:true});
    {
     const social=await ctx.newPage();

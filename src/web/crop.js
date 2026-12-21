@@ -222,7 +222,7 @@ const openCrop=(()=>{
    const blob=await new Promise(r=>square.toBlob(r,'image/png'));
    if(!dialog.open||img!==photo)return;
    if(!blob)throw Error();
-   dialog.close();await useFile(blob,false,'截图')
+   dialog.close();await useFile(img.sourceName?new File([blob],img.sourceName,{type:blob.type}):blob,false,'截图')
   }catch{if(dialog.open){dialog.close();arrival.say('无法裁剪这张图片，请换一张。')}}
  };
  return async file=>{
@@ -234,7 +234,7 @@ const openCrop=(()=>{
    await img.decode();if(token!==seq){URL.revokeObjectURL(url);return}
    if(img.naturalWidth*img.naturalHeight>32000000||max(img.naturalWidth,img.naturalHeight)>16384)throw Error();
    const {x,y,d}=locateAvatar(img);
-   W=img.naturalWidth;H=img.naturalHeight;src=url;photo=img;
+   W=img.naturalWidth;H=img.naturalHeight;src=url;photo=img;img.sourceName=file.name;
    const ratio=min(1,1050/W,1800/H);canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
    dialog.showModal();fit(x,y,d)
   }catch{URL.revokeObjectURL(url);if(token===seq)arrival.say('截图无法读取或过大，请换一张。')}

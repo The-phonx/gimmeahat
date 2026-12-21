@@ -8,7 +8,7 @@ function createDraft(){
   failed=true;toast(tr('draftError'))
  }
  function progress(){
-  return {...snapshot(),history,future,avatar,panel,lighting:!$('#lighting').hidden,
+  return {...snapshot(),history,future,avatar,panel,sourceName:face.sourceName,lighting:!$('#lighting').hidden,
    handles:grips.getAttribute('aria-pressed')==='true'}
  }
  function signature(data){
