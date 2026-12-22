@@ -2,7 +2,7 @@ const arrival=(()=>{
  const root='https://dazezhang.com/santa/';
  $('#resolving').textContent=tr('preparingPhoto');
  const picker=$('#platform'),form=$('#findAvatar'),field=$('#handleInput'),submit=$('#lookup'),notice=$('#arrivalStatus');
- const direct=$('#direct');
+ const direct=$('#direct'),promo=$('#promoLinks');
  let request=null,pending=0;
  const visible=()=>body.classList.contains('arriving');
  let statusText='',statusKey='';
@@ -55,6 +55,7 @@ const arrival=(()=>{
  }
  function enter(){
   if(busy)return;
+  $('#socialImports').after(promo);
   endGesture();say();stop();body.classList.add('arriving');quick();
   layout()
  }
@@ -72,6 +73,7 @@ const arrival=(()=>{
     try{window.history.replaceState(window.history.state,'',url.href)}catch{}
    }
   }
+  $('header .actions').prepend(promo);
   stop();say();$('#backToEdit').hidden=true;body.classList.remove('arriving','importOnly');quick();layout();renderThumbs()
  }
  function present(){

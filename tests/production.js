@@ -32,15 +32,23 @@ async page=>{
     await film.waitForLoadState();
     if(visits.length!==1||visits.pop()!==target||film.url()!==target||t.url()!==url||
        await film.evaluate(()=>!!window.opener||!!document.referrer))
-     throw Error('Film navigation interfered with the picker');
+     throw Error('Film navigation interfered with the current page');
     await film.close();
+   }
+   async function checkEditorFilm(){
+    if(await link.count()!==1||!await link.evaluate(a=>{
+     const box=a.getBoundingClientRect(),header=document.querySelector('header').getBoundingClientRect();
+     return a.closest('header')&&box.top>=header.top&&box.bottom<=header.bottom&&
+      box.left>=document.querySelector('.language').getBoundingClientRect().right&&
+      box.right<=document.querySelector('#load').getBoundingClientRect().left;
+    }))throw Error('Expected one film link clear of the editor controls');
    }
    await checkFilm(bili,'宣传片');
    const ready=t.waitForEvent('filechooser');
    await t.locator('#importImage').tap();
    await (await ready).setFiles('assets/sample.jpg');
    await t.waitForFunction(()=>custom&&face.naturalWidth===495&&!!view?.sprite);
-   if(await link.count())throw Error('Film links cover the editor');
+   await checkEditorFilm();
    const ui=await t.evaluate(()=>({
     direct:!document.body.matches('.arriving,.looking,.importOnly')&&custom,
     controls:!!document.querySelector('#testNav'),
@@ -72,10 +80,13 @@ async page=>{
    const before=await t.evaluate(()=>JSON.stringify(s));
    for(const [lang,target,label] of [['en',x,'Trailer'],['ja',x,'紹介動画'],['zh',bili,'宣传片']]){
     await t.selectOption('#language',lang);
+    await checkEditorFilm();
+    await checkFilm(target,label);
     await t.locator('#load').tap();
     await checkFilm(target,label);
     await t.locator('#backToEdit').tap();
-    if(await link.count()||before!==await t.evaluate(()=>JSON.stringify(s)))throw Error('Film visit changed edits');
+    await checkEditorFilm();
+    if(before!==await t.evaluate(()=>JSON.stringify(s)))throw Error('Film visit changed edits');
    }
    await t.locator('#load').tap();
    await t.locator('#importImage').waitFor({state:'visible'});
@@ -84,6 +95,7 @@ async page=>{
    if(before!==await t.evaluate(()=>JSON.stringify(s)))throw Error('Return lost edits');
    await t.reload();
    await t.waitForFunction(()=>custom&&!!view?.sprite);
+   await checkEditorFilm();
    if(before!==await t.evaluate(()=>JSON.stringify(s)))throw Error('Draft mismatch');
    await t.goto(url+'?import');
    await t.waitForFunction(()=>custom&&!!view?.sprite);
