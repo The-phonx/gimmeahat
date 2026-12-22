@@ -1,58 +1,84 @@
-# 圣诞帽工坊
+# Gimme a Hat · 圣诞帽工坊
 
-双击 [正式版](dist/SantaStudio.html) 就能在本地试戴。需要测试布料和自碰撞时，打开 [物理测试版](dist/SantaStudio-beta.html)。
+给头像戴一顶能转向、能换画风的 3D 圣诞帽。在浏览器里选张图就能开始，不用注册。
 
-[正式版](https://dazezhang.com/santa/) · [常规测试](https://dazezhang.com/santa/test/) · [实验版](https://dazezhang.com/santa/test/beta.html) · [头像接入进度](docs/头像接入进度.html)
+**[在线试戴](https://hat.dazezhang.com/)**　·　[在 B 站看演示](https://www.bilibili.com/video/BV1PGSKzAE8G/)　·　[在 X 看演示](https://x.com/DazezzzEX/status/2135236792949567937)
 
-三个网页共用同一套操作流程。换头像会回到选图页，可以返回继续编辑。手机点保存优先打开系统分享面板，可选择系统提供的存图操作。取消或无法调用时显示预览，可长按图片或下载 PNG。电脑先预览再下载。旧链接 ?import 与默认入口行为一致，已有草稿会自动恢复。正式站保留 [Discord 授权入口](https://dazezhang.com/santa/?connect=discord)。实验功能仅在实验版提供。
+<a href="https://hat.dazezhang.com/"><img src="src/web/preview.png" width="220" alt="戴着红白圣诞帽的小熊，点击在线试戴"></a>
 
-头像接入已暂停。保留 8 个平台的现状和测试记录。整理时实际验证过本人头像自动导入的平台只有 Discord。
+## 给头像戴帽子
 
-## 目录
+1. **选图。** 从相册或电脑选一张图片。需要裁剪时，拖动选框和四角，留下想要的部分。
+2. **试戴。** 拖动帽子，让白边贴着额头。手机上用双指缩放、旋转，电脑上拖动画布里的手柄。头像微微抬头时，试试「转向与俯仰」。
+3. **换画风。** 照片可以试试毛绒，插画可以试试卡通或平面。点随机，看看不同的帽身、褶皱和打光。
+4. **保存。** 电脑上先预览再下载 PNG。手机上可以从系统分享面板存图，取消分享后也可以长按预览图保存。
 
-| 目录 | 内容 |
-| --- | --- |
-| [src/studio](src/studio/) | 编辑器、帽型、材质、手势和渲染。正式版使用 static.js，测试版使用 physics.js 和 beta-motion.js |
-| [src/web](src/web/) | 网站入口、选图、头像授权和 PHP 接口 |
-| [src/miniapp](src/miniapp/) | 小红书小程序源文件，尚未发布 |
-| [dist](dist/) | 两个可直接打开的单文件版本和网站构建目录 web |
-| [release](release/) | 整理时保留的网站包、维护包和 SHA-256 校验清单 |
-| [assets](assets/) | 可达鸭示例原图、帽子素材、参考图及图集 |
-| [docs](docs/) | 预览图、接入状态、维护说明和空白配置模板 |
-| [tests](tests/) | 物理、平台识别、授权流程及发布文件检查 |
-| [tools](tools/) | 接入进度页生成脚本和模板 |
-| [archive](archive/) | 早期 2D 和 3D 版本、历史研究记录、完整原目录备份 |
+**帽子太清晰，和老表情包不搭？** 试试「包浆」里的「自动匹配」，让帽子的压缩质感更接近原图。
 
-## 本地构建
+## 关于这个项目
 
-在本文件所在目录运行以下命令。已用 Node.js 24 验证，无需安装 npm 依赖。
+我想解决的是一件小事。每年给头像加圣诞帽，最费劲的往往是找到一顶角度刚好、画风也合适的帽子。所以我把帽子做成了可以转动的 3D 模型。调好位置后，还能在同一个角度下比较几种画风。
 
-~~~powershell
+**AI 使用声明**　我是 [The-phonx](https://github.com/The-phonx)，负责产品构思、交互设计取舍和效果验收。开发过程中大量使用了 OpenAI Codex，工作包括方案讨论、代码编写、调试、自动化测试和文档整理。试戴时，帽子由浏览器根据模型和参数绘制，编辑器不会把你的照片交给生成式 AI 重绘。
+
+### 图片与隐私
+
+- **本地选图**时，裁剪、试戴和 PNG 导出都在浏览器里完成。浏览器会尝试在本机保存最近一张图片和编辑进度。在共用设备上，用完请点「清除本机草稿」。
+- 草稿跟随当前浏览器和站点。[原网址](https://dazezhang.com/santa/)仍然可用，但它和新域名的草稿互不相通。换设备或清理浏览器数据前，请先导出图片。
+- **从社交平台导入**时，网站服务器和相应平台会处理授权或头像请求。部分流程会跳转到原网址。只想在本机编辑，可以直接选图。
+
+### 作品与素材
+
+请使用自己拥有或获准使用的图片。示例、参考图、角色和平台标识的权利归各自权利人所有。这个项目由个人独立维护，与所列平台及角色权利方没有官方合作关系。
+
+仓库目前没有附带开源许可证。公开源码供查阅，未对代码和素材作统一的再发布或商用授权。如需复用，请先确认相应授权。
+
+[反馈问题或提出建议](https://github.com/The-phonx/gimmeahat/issues)时，请附上设备、浏览器和复现步骤。Issue 是公开的，请勿贴出私人头像、授权回调链接、验证码或密钥。
+
+## 在本地运行
+
+从仓库根目录执行以下命令。已用 Node.js 24 验证，无需安装 npm 依赖。
+
+```sh
 node build.cjs
-node tests/verify-release.cjs
+```
+
+构建完成后，双击 `dist/SantaStudio.html` 即可离线试戴。想试布料和自碰撞，打开 `dist/SantaStudio-beta.html`。这两个文件由本地构建生成，独立版自带示例头像。社交平台授权需要网站后端。
+
+| 在线入口 | 用途 |
+| --- | --- |
+| [正式版](https://hat.dazezhang.com/) | 日常试戴和保存头像 |
+| [常规测试](https://dazezhang.com/santa/test/) | 体验开发中的改动 |
+| [实验版](https://dazezhang.com/santa/test/beta.html) | 测试自动轮廓、可调头模和布料物理 |
+
+## 开发资料
+
+| 路径 | 内容 |
+| --- | --- |
+| [src/studio](src/studio/) | 3D 模型、材质、光照、手势、渲染和导出 |
+| [src/web](src/web/) | 网页入口、裁剪、头像授权与 PHP 接口 |
+| [src/miniapp](src/miniapp/) | 小红书小程序原型，尚未发布 |
+| [tests](tests/) | 编辑器、布料、平台识别和授权回归检查 |
+| [docs](docs/) | [性能对照](docs/editor-performance.md)、[后端配置](docs/maintenance/README.md)和[历史接入记录](docs/头像接入进度.html) |
+| [assets](assets/) · [archive](archive/) · [release](release/) | 示例与参考图、早期原型、历史版本及校验文件 |
+
+<details>
+<summary>展开构建、测试和发布说明（维护者）</summary>
+
+### 本地检查
+
+```sh
 node tests/platforms.cjs
 node tests/qaCloth.cjs 0
-~~~
+```
 
-第一条命令重新生成 dist，依次构建正式版、测试版和网站。它不会上传文件或重写 release。第二条将生成结果和整理时保存的版本逐文件比对。修改功能后，有意产生的差异也会被报告。后两条分别检查平台识别和单个布料测试场景。
+这两条命令分别检查平台识别和一个布料场景。`node tests/verify-release.cjs` 用来比对历史归档，当前开发版本的输出可能与归档不同。PHP 接口模拟检查可在具备所需扩展的 PHP 8.3 环境运行 `php tests/verify.php` 和 `php tests/verify-providers.php`。更新接入记录时，编辑 [生成脚本和模板](tools/)，再运行 `node tools/report.cjs`。
 
-如需更新接入进度，编辑 tools/report.cjs 和对应模板，再运行 `node tools/report.cjs`。PHP 模拟检查可在具备相应扩展的 PHP 8.3 环境运行 `php tests/verify.php` 和 `php tests/verify-providers.php`。tests 下 qa8 开头的文件供 Playwright CLI 使用，qa8-live.js 会连接正式站。
+三个网页共用 `src/web/build.cjs` 和 `src/studio`，包括后台精绘、WebGL 旋转和换帽预计算。浏览器禁用 Worker 时会回退到同步渲染。常规版使用 `static.js`，实验版另用 `physics.js` 和 `beta-motion.js`。
 
-## 编辑器性能
+### 网站与版本
 
-[性能对照和复测方法](docs/editor-performance.md) 记录了首次反馈、精细画面完成和保存的耗时。三个网页共用后台精绘、WebGL 旋转和下一顶帽子的预计算。实验版额外按当前姿势计算布料网格和遮挡。浏览器禁用 Worker 时会回退到本地同步渲染。
-
-## 发布与备份
-
-网站运行需要 PHP 和服务器私有配置。用正式发布标签的源码运行 node build.cjs 生成 dist/web。release 下的网站包和校验文件保存旧版，用于回溯。维护工具及小程序在 [维护包](release/SantaStudio-platforms.zip)，详见 [维护说明](docs/maintenance/README.md)。维护包内的 status.html 对应 docs/头像接入进度.html。
-
-[完整原目录](archive/original/) 保留了原 work 与 outputs 的相对路径，包含旧版本、浏览器测试配置、日志和临时文件。仅供本机回溯，不要整包上传。原文件校验记录见 [manifest.json](archive/manifest.json)。日常构建不依赖归档。
-
-三个网页共用 src/web/build.cjs 和 src/studio。没有草稿时直接选图，有草稿时恢复编辑。离线独立 HTML 保留原始示例头像。node build.cjs 还会生成 dist/test/index.html 和 dist/test/beta.html，和正式站目录 dist/web 分开。
-
-## Git 与手机测试
-
-[常规测试](https://dazezhang.com/santa/test/) · [实验测试](https://dazezhang.com/santa/test/beta.html)
+用正式发布标签的源码运行 `node build.cjs` 可生成 `dist/web`、`dist/test/index.html` 和 `dist/test/beta.html`。此命令不会上传文件或改写历史归档。[维护包](release/SantaStudio-platforms.zip)和网站压缩包是历史快照。完整原目录和校验清单只在维护者本机保存，构建不依赖它们。
 
 日常开发只发布到常规测试。正式站和实验版保持上次发布，等用户指定再更新。两个测试页通过各自的网址直接打开，页面内不显示版本切换，三个页面的草稿互相隔离。头像入口和接口共用，Discord 和 Telegram 授权使用已注册的正式回调。测试页通过同一标签页内的 state 匹配返回发起版本，无法匹配时由正式页处理。常规版保留固定头型，实验版有自动轮廓、手动头模与物理模拟。测试网址公开可访问，带有禁止索引标记。
 
@@ -74,3 +100,5 @@ node tests/qaCloth.cjs 0
 4. 用户要求更新实验版时才运行 node tools/test-site.cjs --publish，让两个测试页对齐到同一次提交。用 playwright-cli run-code --filename tests/test-site.js 检查两个独立网址、导入、随机、导出、实验头模和草稿。每页的 santa-test-commit 标记实际提交，日常可不同。双页发布使用 test/ 标签，正式版另行手动发布并使用 prod/ 标签。
 5. 服务器版本保存在 /var/www/santa-studio-test/ 下，目录名为常规提交号加连字符和实验页 SHA-256，早期目录只含提交号。回退前先核对两份文件，原子切回 /var/www/dazezhang.com/santa/test 链接后复核两个公网地址和正式首页校验值。
 6. 发布脚本在切换前生成并校验常规页 index.html.gz。主站 HTTPS 的 Nginx 配置仅在 `location = /santa/test/index.html` 内启用 `gzip_static on;` 和 `gzip_vary on;`，直接访问对应 .gz 路径返回 404。旧版本缺少压缩文件时仍可动态压缩。核验预压缩是否生效时，用 `curl.exe -fsS -H "Accept-Encoding: gzip" https://dazezhang.com/santa/test/ -o output/preview.gz` 保存原始响应，比较其 SHA-256 与服务器 index.html.gz。
+
+</details>
