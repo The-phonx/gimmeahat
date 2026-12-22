@@ -43,7 +43,7 @@ async page=>{
       box.right<=document.querySelector('#load').getBoundingClientRect().left;
     }))throw Error('Expected one film link clear of the editor controls');
    }
-   await checkFilm(bili,'宣传片');
+   await checkFilm(bili,'短片');
    const ready=t.waitForEvent('filechooser');
    await t.locator('#importImage').tap();
    await (await ready).setFiles('assets/sample.jpg');
@@ -78,7 +78,7 @@ async page=>{
    await png.saveAs(file);
    await t.locator('#closeResult').tap();
    const before=await t.evaluate(()=>JSON.stringify(s));
-   for(const [lang,target,label] of [['en',x,'Trailer'],['ja',x,'紹介動画'],['zh',bili,'宣传片']]){
+   for(const [lang,target,label] of [['en',x,'Film'],['ja',x,'紹介動画'],['zh',bili,'短片']]){
     await t.selectOption('#language',lang);
     await checkEditorFilm();
     await checkFilm(target,label);
