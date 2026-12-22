@@ -12,15 +12,35 @@ async page=>{
    await t.addInitScript(()=>{let seed=777;Math.random=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)});
    const url=root+(preview?'test/':'');
    if(local)await t.route(url+'*',r=>r.request().resourceType()==='document'?r.fulfill({path:preview?'dist/test/index.html':'dist/web/index.html',contentType:'text/html'}):r.continue());
+   const bili='https://www.bilibili.com/video/BV1PGSKzAE8G/',x='https://x.com/DazezzzEX/status/2135236792949567937';
+   // Verify the first navigation of each new tab without loading either player.
+   const visits=[];
+   await ctx.route(/^https:\/\/(www\.bilibili\.com|x\.com)\//,r=>{
+    visits.push(r.request().url());
+    return r.fulfill({contentType:'text/html',body:'<title>Film</title>'})
+   });
    await t.goto(url);
    await t.locator('#importImage').waitFor({state:'visible'});
    await t.keyboard.press('Escape');
    if(await t.locator('#trySample,#face[src]').count()||await t.locator('.stage').isVisible())throw Error('Unexpected example or empty editor');
    if(await t.locator('#testNav,header nav').count()||!await t.locator('#discordImport').isVisible())throw Error('Unexpected channel entry');
+   const link=t.locator('#promoLinks a:visible');
+   async function checkFilm(target,label){
+    if(await link.count()!==1||await link.innerText()!==label||await link.getAttribute('href')!==target||visits.length)
+     throw Error('Expected only '+label+' without preloading');
+    const [film]=await Promise.all([t.waitForEvent('popup'),link.tap()]);
+    await film.waitForLoadState();
+    if(visits.length!==1||visits.pop()!==target||film.url()!==target||t.url()!==url||
+       await film.evaluate(()=>!!window.opener||!!document.referrer))
+     throw Error('Film navigation interfered with the picker');
+    await film.close();
+   }
+   await checkFilm(bili,'宣传片');
    const ready=t.waitForEvent('filechooser');
    await t.locator('#importImage').tap();
    await (await ready).setFiles('assets/sample.jpg');
    await t.waitForFunction(()=>custom&&face.naturalWidth===495&&!!view?.sprite);
+   if(await link.count())throw Error('Film links cover the editor');
    const ui=await t.evaluate(()=>({
     direct:!document.body.matches('.arriving,.looking,.importOnly')&&custom,
     controls:!!document.querySelector('#testNav'),
@@ -50,6 +70,13 @@ async page=>{
    await png.saveAs(file);
    await t.locator('#closeResult').tap();
    const before=await t.evaluate(()=>JSON.stringify(s));
+   for(const [lang,target,label] of [['en',x,'Trailer'],['ja',x,'紹介動画'],['zh',bili,'宣传片']]){
+    await t.selectOption('#language',lang);
+    await t.locator('#load').tap();
+    await checkFilm(target,label);
+    await t.locator('#backToEdit').tap();
+    if(await link.count()||before!==await t.evaluate(()=>JSON.stringify(s)))throw Error('Film visit changed edits');
+   }
    await t.locator('#load').tap();
    await t.locator('#importImage').waitFor({state:'visible'});
    await t.locator('#backToEdit').tap();
