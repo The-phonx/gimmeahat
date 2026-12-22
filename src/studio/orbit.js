@@ -309,6 +309,7 @@ async function orbitRenderer(){
   base={item,frame,stack,selected,avatar,photo:seq,ink:matched.ink,level:matched.level};
  }
  function draw(item,w,h,settling=false){
+  if(item.style>2)return false; // Keep the same pixel grid while turning.
   if(!base||base.stack!==stack||base.selected!==selected||base.avatar!==avatar||
     base.frame.w!==w||base.frame.h!==h||base.ink!==matched.ink||base.level!==matched.level||
     item.patina!==base.item.patina||base.photo!==seq||key(item)!==loaded||gl.isContextLost())return false;
@@ -407,6 +408,7 @@ async function orbitRenderer(){
 let orbit,orbitTimer,orbitReady;
 function stageOrbit(item,frame,id){
  clearTimeout(orbitTimer);
+ if(item.style>2)return;
  orbitTimer=setTimeout(async()=>{
   if(id!==revision||document.hidden||drag||pinch)return;
   try{

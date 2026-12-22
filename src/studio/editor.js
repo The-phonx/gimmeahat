@@ -206,7 +206,7 @@ const hats=[1,5,0,2,3,4].map(n=>{
  btn.addEventListener('focus',warm);
  return {btn,shapeValues}
 });
-const looks=['毛绒','卡通','平面'].map((name,style)=>choice('#looks',name,()=>change(()=>s.style=style)));
+const looks=['毛绒','卡通','平面','像素风'].map((name,style)=>choice('#looks',name,()=>change(()=>s.style=style)));
 const styleRange=$('#style');
 styleRange.oninput=()=>{start();s.style=styleRange.valueAsNumber;update(true)};
 styleRange.onchange=styleRange.onblur=()=>{finish();update()};

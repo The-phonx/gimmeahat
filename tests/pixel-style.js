@@ -1,0 +1,60 @@
+// playwright-cli run-code --filename tests/pixel-style.js
+async page=>{
+ const out=[];
+ for(const [width,height,locale,name] of [[390,844,'zh-CN','像素风'],[844,390,'en-US','Pixel']]){
+  const ctx=await page.context().browser().newContext({locale,viewport:{width,height},isMobile:true,hasTouch:true});
+  try{
+   const t=await ctx.newPage(),url='https://dazezhang.com/santa/test/';
+   t.setDefaultTimeout(9000);
+   await t.route(url,r=>r.fulfill({path:'dist/test/index.html',contentType:'text/html'}));
+   await t.goto(url);
+   await t.locator('#upload').setInputFiles('assets/sample.jpg');
+   await t.waitForFunction(()=>custom&&view?.sprite);
+   await t.evaluate(()=>change(()=>Object.assign(s,{...initial(),size:58,y:.35,body:{lean:.1,rise:1.05,reach:.02,girth:.97,full:.03,drop:.02,swing:.09,bow:-.12}})));
+   const state=()=>t.evaluate(()=>JSON.stringify({...s,style:null}));
+   const before=await state(),btn=t.locator('#looks button').last();
+   if(await btn.getAttribute('aria-label')!==name)throw Error(name);
+   await btn.tap();
+   const ready=()=>t.waitForFunction(()=>s.style===3&&view?.sprite&&layerCaches[0]?.lastHat?.key===planTexture(effective(),view,false,1).key);
+   await ready();
+   if(await state()!==before)throw Error('Pose changed');
+   await t.waitForFunction(()=>[...document.querySelectorAll('#looks canvas')].every(c=>c.drawnKey));
+   if(await t.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow');
+   await t.screenshot({path:'output/playwright/pix'+width+'.png'});
+   for(const id of ['turn','handle']){
+    const box=await t.locator('#'+id).boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    const start=await state();
+    await t.mouse.move(x,y);await t.mouse.down();await t.mouse.move(x+19,y+11,{steps:5});
+    await t.waitForFunction(()=>view.sprite.image.width<140&&s.style===3&&view.b.key===appearance(effective()));
+    await t.mouse.up();await ready();
+    if(await state()===start)throw Error('No drag '+id);
+    await t.locator('#undo').tap();await ready();
+    if(await state()!==start)throw Error('Undo '+id);
+   }
+   await t.locator('#save').tap();
+   const img=t.locator('#result[open] #resultImg');
+   await img.waitFor({state:'visible'});
+   out.push(await img.evaluate(async im=>{
+    await im.decode();
+    if(im.src!==$('#fileDownload').href)throw Error('Different download');
+    const g=bitmap(495,495).getContext('2d');
+    g.drawImage(face,0,0);const a=new Uint32Array(g.getImageData(0,0,495,495).data.buffer);
+    g.drawImage(im,0,0);const b=new Uint32Array(g.getImageData(0,0,495,495).data.buffer);
+    const colors=new Set();let n=0;
+    for(let i=0;i<a.length;i++)if(a[i]!==b[i]){
+     if(i>=495*330)throw Error('Photo changed below hat');
+     colors.add(b[i]);n++
+    }
+    if(colors.size>8||colors.size<5||n<10000)throw Error(JSON.stringify({colors:colors.size,n}));
+    return [innerWidth,colors.size,n]
+   }));
+   const download=t.waitForEvent('download');
+   await t.locator('#fileDownload').tap();
+   if(await (await download).failure())throw Error('PNG download failed');
+   await t.locator('#closeResult').tap();
+   await t.reload();await ready();
+   if(await state()!==before)throw Error('Draft changed after reload');
+  }finally{await ctx.close()}
+ }
+ return out
+}

@@ -141,7 +141,10 @@ function rememberTexture(id,texture){
 }
 function planTexture(state,frame,fast,sampling){
  const {b,unit,u}=frame;
- const U=min(2150/max(b.w,b.h),max(48,state.patina&&!fast?unit*2.5:u*sampling));
+ const nativeScale=min(2150/max(b.w,b.h),max(48,state.patina&&!fast?unit*2.5:u*sampling));
+ // Interpolate cell width, ending at a fixed model-space grid for every output.
+ const pixel=clamp(state.style-2);
+ const U=pixel?1/((1-pixel)/nativeScale+pixel/26):nativeScale;
  let key=JSON.stringify([b.key,state.style>1/3?state.ink:0,state.patina||0,state.patina?unit:0]);
  if(frame.foreground)key+=':photo'; // @beta
  return {key,U,id:key+'@'+U}
@@ -164,7 +167,10 @@ async function textureFor(state,v,fast,plan,priority,current){
  }
  const W=Math.ceil((b.w+.13)*U),H=Math.ceil((b.h+.13)*U);
  if(v.foreground)state={...state,avatarMask:true}; // @beta
- const args=[state,W,H,U,W/2-b.x*U,H/2+b.y*U];
+ // The rasterizer samples integer lattice points. Pixel tiles are drawn
+ // from their top-left corner, so sample their centres and hit-test by cell.
+ const center=state.style>2 ? .5 : 0;
+ const args=[state,W,H,U,W/2-b.x*U-center,H/2+b.y*U-center];
  const job={args,priority,current};
  async function draw(){
   let image;
@@ -229,13 +235,14 @@ async function layer(g,state,v,fast,sampling=1,cache=false,priority=0,current=al
   }else v.shadow=y+((bottom+1-H*.5)/U-b.y+.12)*u+3;
  }
  if(cache)v.hit=(px,py)=>{
-  const X=Math.round(((px-x)*m/u-b.x)*U+W*.5),Y=Math.round(((py-y)/u+b.y)*U+H*.5);
+  const cell=state.style>2?floor:Math.round;
+  const X=cell(((px-x)*m/u-b.x)*U+W*.5),Y=cell(((py-y)/u+b.y)*U+H*.5);
   if(X<0||Y<0||X>=W||Y>=H)return 0;
   if(fitted?.hidden(px,py,X,Y))return 0; // @beta
   return pick[Y*W+X];
  };
  g.save();g.translate(x,y);g.scale(m,1);
- g.imageSmoothingEnabled=true;g.imageSmoothingQuality=fast||state.patina?'low':'high';
+ g.imageSmoothingEnabled=!(state.style>2);g.imageSmoothingQuality=fast||state.patina?'low':'high';
  if(cache)v.sprite={image,left:x+u*(m*b.x-W/2/U),top:y+u*(-b.y-H/2/U),width:W*u/U,height:H*u/U,mirror:m};
  g.drawImage(image,u*(b.x-W/2/U),u*(-b.y-H/2/U),W*u/U,H*u/U);g.restore()
 }

@@ -138,7 +138,7 @@ function longPile(s){
 // Keep the three original looks at 0, 1 and 2. Intermediate values
 // shape a single mesh, so contours and folds share one depth buffer.
 function styleMix(style=0,a,b,c){
- return style<=1?mix(a,b,style):mix(b,c,style-1)
+ return style<=1?mix(a,b,style):mix(b,c,clamp(style-1))
 }
 let quickShape;
 function mesh(s,quick){
@@ -539,7 +539,8 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
   const v=clamp(.5+(t-threshold)/(2*feather));
   return v*v*(3-2*v)
  }
- const line=clamp((drawn-1/3)*1.5);
+ const pixel=clamp((s.style??0)-2);
+ const line=clamp((drawn-1/3)*1.5)*(1-pixel);
  const plush=napWeight>0&&!quick;
  const lightMask=plush&&falloff(2,Math.ceil(scale*.080));
  const ballMask=plush&&falloff(3,Math.ceil(scale*.096));
@@ -566,6 +567,17 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
  for(let k=0;k<mask.length;k++){
   let id=mask[k],i=k*4;if(!id)continue;
   let t=tone[k];
+  if(pixel){
+   // Mark the outermost tile and the front edge of the white trim.
+   const edge=mask[k-1]<id||mask[k+1]<id||mask[k-W]<id||mask[k+W]<id;
+   const color=edge?[55,24,44]:id===1?
+    t<.38?[143,22,53]:t<.57?[202,27,52]:t<.88?[245,47,54]:[255,115,88]:
+    t<.4?[150,145,183]:t<.58?[208,209,232]:[255,251,241];
+   const base=id===1?[250,34,38]:[255,255,255];
+   for(let c=0;c<3;c++)rgba[i+c]=mix(base[c],color[c],pixel);
+   rgba[i+3]=255;
+   continue
+  }
   if(lightMask){
    if(id===1)t-=napWeight*.56*lightMask[k];
    if(id===2)t-=napWeight*.69*ballMask[k];
@@ -668,7 +680,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
   const color=[31,23,25];
   for(let j=0;j<ink.length;j++){
    if(!ink[j])continue;
-   const k=j*4,opacity=ink[j]/255;
+   const k=j*4,opacity=ink[j]/255*(1-pixel);
    const alpha=opacity+(1-opacity)*rgba[k+3]/255;
    for(let c=0;c<3;c++)rgba[k+c]=mix(rgba[k+c],color[c],opacity/alpha);
    rgba[k+3]=255*alpha;
