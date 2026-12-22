@@ -456,6 +456,58 @@ function tailBounds(mask,W,H){
 // Keep geometry, lighting and pixels independent of the DOM. The editor can
 // transfer these buffers without copying, even on browsers without OffscreenCanvas.
 let woolTable;
+// Resolve the depth-tested model on a grid aligned with the brim. One cell
+// is about 1/12 of the classic cuff. Keep model-space dimensions on zoom.
+function pixelTiles(s,mask,W,H,scale,x0,y0,pixel){
+ const step=scale*mix(1/26,1/5.4,pixel),a=s.roll*rad*pixel,c=cos(a)/step,d=sin(a)/step;
+ const span=Math.ceil(hypot(W,H)/step)+4;
+ const dx=W/2-x0,dy=H/2-y0;
+ const ox=floor(span/2)-floor(dx*c+dy*d),oy=floor(span/2)-floor(dy*c-dx*d);
+ const cells=new Int32Array(mask.length),counts=new Uint32Array(span*span*4);
+ let px=0,py=0,n=0;
+ const q=shape(s),place=project({...s,roll:0});
+ const [fx,fy]=place(q.J,q.K,.35);
+ const foldX=fx*scale/step,foldY=-fy*scale/step;
+
+ for(let j=0,k=0;j<H;j++)for(let i=0;i<W;i++,k++){
+  const x=i-x0,y=j-y0;
+  const u=floor(x*c+y*d),v=floor(y*c-x*d+.5);
+  const cell=(oy+v)*span+ox+u;
+  cells[k]=cell;
+  counts[cell*4+mask[k]]++;
+  if(mask[k]===3){px+=i;py+=j;n++}
+ }
+ const ids=new Uint8Array(span*span),shade=new Uint8Array(ids.length);
+ for(let i=0;i<ids.length;i++){
+  const k=i*4,r=counts[k+1],w=counts[k+2],p=counts[k+3];
+  if(!r&&!w&&!p)continue;
+  const area=step*step;
+  // Preserve narrow tips between the wider crown and the pom.
+  if(w>=.31*area||w>.06*area&&w+p>.55*area)ids[i]=2;
+  else if(r>=.34*area||r>.06*area&&r+p>.55*area)ids[i]=1;
+  const x=(i%span-ox+.5-foldX)*step/scale,y=(floor(i/span)-oy-foldY)*step/scale;
+  if(y>-.30&&y<.21&&x>-.17-.55*y&&x<.28+.36*y)shade[i]=1;
+ }
+ // Consolidate single-cell notches in the fleece and isolated points on
+ // the crown. Preserve thin tails by requiring a broad row underneath.
+ for(let i=span;i<ids.length-span;i++){
+  if(ids[i-1]===2&&ids[i+1]===2&&counts[i*4+2])ids[i]=2;
+  if(ids[i]===2&&!ids[i-1]&&!ids[i+1]&&!ids[i+span]&&
+     ids[i-span-1]===2&&ids[i-span+1]===2)ids[i]=0;
+  if(ids[i]===1&&!ids[i-1]&&!ids[i+1]&&!ids[i-span]&&
+     ids[i+span-1]===1&&ids[i+span+1]===1)ids[i]=0
+ }
+ // A separate square about the visible pom centroid keeps coarse rounding
+ // from shifting the end of a long tail. Occlusion reduces its visible area.
+ if(n){px/=n;py/=n}
+ // Round the radius out to quarter tiles to avoid hairline gaps at the cuff.
+ const half=Math.ceil(4*sqrt(n/PI)/step)/4;
+ for(let j=0,k=0;j<H;j++)for(let i=0;i<W;i++,k++){
+  const x=i-px,y=j-py;
+  mask[k]=abs(x*c+y*d)<half&&abs(y*c-x*d)<half?3:ids[cells[k]]
+ }
+ return {cells,shade}
+}
 function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
  const rgba=new Uint8ClampedArray(W*H*4);
  const F=s.fur*.01,drawn=clamp(s.style??0),flat=clamp((s.style??0)-1),napWeight=1-drawn;
@@ -494,6 +546,9 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
   coverHead(head,mask,zbuf,W,scale,x0,y0);
   if(autoTail)mask.depthMask=markRear(s,mask,zbuf,W,scale,x0,y0); // @beta
  }
+ const pixel=clamp((s.style??0)-2);
+ const coarse=clamp((s.style??0)-3);
+ const tiles=coarse&&pixelTiles(s,mask,W,H,scale,x0,y0,coarse);
  const visible=useHead(s)?tailBounds(mask,W,H):undefined;
  // A filtered continuous nap, bounded in contrast and anchored to the surface.
  if(!woolTable&&!quick&&napWeight){
@@ -539,7 +594,6 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
   const v=clamp(.5+(t-threshold)/(2*feather));
   return v*v*(3-2*v)
  }
- const pixel=clamp((s.style??0)-2);
  const line=clamp((drawn-1/3)*1.5)*(1-pixel);
  const plush=napWeight>0&&!quick;
  const lightMask=plush&&falloff(2,Math.ceil(scale*.080));
@@ -573,8 +627,9 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
    const color=edge?[55,24,44]:id===1?
     t<.38?[143,22,53]:t<.57?[202,27,52]:t<.88?[245,47,54]:[255,115,88]:
     t<.4?[150,145,183]:t<.58?[208,209,232]:[255,251,241];
+   const flatColor=id!==1?[255,252,249]:tiles&&tiles.shade[tiles.cells[k]]?[188,33,51]:[236,40,53];
    const base=id===1?[250,34,38]:[255,255,255];
-   for(let c=0;c<3;c++)rgba[i+c]=mix(base[c],color[c],pixel);
+   for(let c=0;c<3;c++)rgba[i+c]=mix(mix(base[c],color[c],pixel),flatColor[c],coarse);
    rgba[i+3]=255;
    continue
   }

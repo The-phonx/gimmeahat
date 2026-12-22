@@ -14,8 +14,17 @@ async page=>{
    const state=()=>t.evaluate(()=>JSON.stringify({...s,style:null}));
    const before=await state(),btn=t.locator('#looks button').last();
    if(await btn.getAttribute('aria-label')!==name)throw Error(name);
+   await t.locator('#looks button').nth(3).tap();
+   await t.waitForFunction(()=>s.style===3&&layerCaches[0]?.lastHat?.U===26);
+   if(await state()!==before)throw Error('Fine pixel changed pose');
+   const fine=await t.evaluate(()=>{
+    const img=view.sprite.image;
+    const pixels=img.getContext('2d').getImageData(0,0,img.width,img.height);
+    return new Set(new Uint32Array(pixels.data.buffer)).size-1
+   });
+   if(fine!==8)throw Error('Fine pixel palette '+fine);
    await btn.tap();
-   const ready=()=>t.waitForFunction(()=>s.style===3&&view?.sprite&&layerCaches[0]?.lastHat?.key===planTexture(effective(),view,false,1).key);
+   const ready=()=>t.waitForFunction(()=>s.style===4&&view?.sprite&&layerCaches[0]?.lastHat?.key===planTexture(effective(),view,false,1).key);
    await ready();
    if(await state()!==before)throw Error('Pose changed');
    await t.waitForFunction(()=>[...document.querySelectorAll('#looks canvas')].every(c=>c.drawnKey));
@@ -25,7 +34,7 @@ async page=>{
     const box=await t.locator('#'+id).boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
     const start=await state();
     await t.mouse.move(x,y);await t.mouse.down();await t.mouse.move(x+19,y+11,{steps:5});
-    await t.waitForFunction(()=>view.sprite.image.width<140&&s.style===3&&view.b.key===appearance(effective()));
+    await t.waitForFunction(()=>view.sprite.image.width===Math.ceil((view.b.w+.13)*108)&&s.style===4&&view.b.key===appearance(effective()));
     await t.mouse.up();await ready();
     if(await state()===start)throw Error('No drag '+id);
     await t.locator('#undo').tap();await ready();
@@ -45,7 +54,8 @@ async page=>{
      if(i>=495*330)throw Error('Photo changed below hat');
      colors.add(b[i]);n++
     }
-    if(colors.size>8||colors.size<5||n<10000)throw Error(JSON.stringify({colors:colors.size,n}));
+    const palette=[0xff3528ec,0xff3321bc,0xfff9fcff]; // RGBA bytes, little-endian
+    if(colors.size!==3||!palette.every(c=>colors.has(c))||n<10000)throw Error(JSON.stringify({colors:colors.size,n}));
     return [innerWidth,colors.size,n]
    }));
    const download=t.waitForEvent('download');

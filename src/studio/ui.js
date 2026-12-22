@@ -142,9 +142,10 @@ function rememberTexture(id,texture){
 function planTexture(state,frame,fast,sampling){
  const {b,unit,u}=frame;
  const nativeScale=min(2150/max(b.w,b.h),max(48,state.patina&&!fast?unit*2.5:u*sampling));
- // Interpolate cell width, ending at a fixed model-space grid for every output.
+ // Keep enough samples per rotated pixel for a crisp staircase at export size.
  const pixel=clamp(state.style-2);
- const U=pixel?1/((1-pixel)/nativeScale+pixel/26):nativeScale;
+ const U=state.style>3?mix(26,108,state.style-3):
+  pixel?1/((1-pixel)/nativeScale+pixel/26):nativeScale;
  let key=JSON.stringify([b.key,state.style>1/3?state.ink:0,state.patina||0,state.patina?unit:0]);
  if(frame.foreground)key+=':photo'; // @beta
  return {key,U,id:key+'@'+U}

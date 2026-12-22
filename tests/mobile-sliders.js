@@ -31,7 +31,7 @@ async page=>{
    await check('style',()=>s.style>1.5&&s.style<1.8&&history.length===1);
    await tab.locator('#undo').tap();
    await check('undo',()=>s.style===0);
-   for(const i of [1,2,3,0]){
+   for(const i of [1,2,3,4,0]){
     await tab.touchscreen.tap(centers[i],rail.y+rail.height/2);
     if(Math.abs(await tab.evaluate(()=>s.style)-i)>.015)throw Error('Style and hat centers diverged');
    }

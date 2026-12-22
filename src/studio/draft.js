@@ -80,7 +80,7 @@ function createDraft(){
    tx.onabort=()=>reject(tx.error)
   })
  }
- const limits=[['x',0,1],['y',0,1],['size',5,175],['style',0,3],['yaw',-180,180],['roll',-180,180],
+ const limits=[['x',0,1],['y',0,1],['size',5,175],['style',0,4],['yaw',-180,180],['roll',-180,180],
    ['pitch',-65,65],['manual',0,100],...rangeDefs.filter(([key])=>key!=='patina')];
  const finite=(obj,keys)=>keys.every(k=>Number.isFinite(obj?.[k]));
  function validHat(hat){

@@ -15,7 +15,7 @@ module.exports=function checkStyle(engine){
   };
   const base=path({...pose,style:0,virtualHead:true},false);
   assert.ok(base.flat().every(Number.isFinite));
-  for(const quick of [true,false])for(const virtualHead of [true,false])for(const style of [0,.25,.5,.75,1,1.5,2,2.5,3]){
+  for(const quick of [true,false])for(const virtualHead of [true,false])for(const style of [0,.25,.5,.75,1,1.5,2,2.5,3,3.5,4]){
    assert.deepEqual(path({...pose,style,virtualHead},quick),base,
     JSON.stringify({len,fur,quick,virtualHead,style}));
    poses++;
