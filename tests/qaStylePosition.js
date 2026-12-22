@@ -10,9 +10,12 @@ async page=>{
   await t.waitForFunction(()=>custom&&view?.sprite);
   await t.evaluate(()=>change(()=>Object.assign(s,{...initial(),len:300,band:48,fur:100,pom:100,
    yaw:45,pitch:-15,roll:20,mirror:1,x:.53,y:.19,size:62,virtualHead:true})));
-  if(await t.locator("#looks button").count()!==5)throw Error("Missing pixel preset");
+  if(await t.locator("#looks button").count()!==4)throw Error("Missing pixel preset");
   for(const style of [0,1,2,3,4]){
-   await t.locator('#looks button').nth(style).click();
+   if(style===3)await t.locator('#style').evaluate(el=>{
+    el.value='2.5';el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'))
+   });
+   else await t.locator('#looks button').nth(style===4?3:style).click();
    await t.waitForFunction(i=>s.style===i&&view?.hit&&layerCaches[0]?.lastHat?.key===planTexture(effective(),view,false,1).key,style);
    const preview=await t.evaluate(()=>{
     const {w,h,hit}=view;

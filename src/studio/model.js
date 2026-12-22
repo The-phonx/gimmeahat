@@ -456,57 +456,53 @@ function tailBounds(mask,W,H){
 // Keep geometry, lighting and pixels independent of the DOM. The editor can
 // transfer these buffers without copying, even on browsers without OffscreenCanvas.
 let woolTable;
-// Resolve the depth-tested model on a grid aligned with the brim. One cell
-// is about 1/12 of the classic cuff. Keep model-space dimensions on zoom.
-function pixelTiles(s,mask,W,H,scale,x0,y0,pixel){
- const step=scale*mix(1/26,1/5.4,pixel),a=s.roll*rad*pixel,c=cos(a)/step,d=sin(a)/step;
- const span=Math.ceil(hypot(W,H)/step)+4;
+// One tone and one material per tile. Sample the projected mesh before
+// reducing it, so no smooth highlights leak through a staircase edge.
+function pixelTiles(s,mask,tone,W,H,scale,x0,y0,amount){
+ const step=scale/26*pow(26/8.6,amount),a=s.roll*rad*amount;
+ const c=cos(a)/step,d=sin(a)/step,span=Math.ceil(hypot(W,H)/step)+4;
  const dx=W/2-x0,dy=H/2-y0;
  const ox=floor(span/2)-floor(dx*c+dy*d),oy=floor(span/2)-floor(dy*c-dx*d);
- const cells=new Int32Array(mask.length),counts=new Uint32Array(span*span*4);
- let px=0,py=0,n=0;
- const q=shape(s),place=project({...s,roll:0});
+ const cells=new Int32Array(mask.length),count=new Uint32Array(span*span*4);
+ const sums=new Float32Array(count.length);
+ const q=shape(s),place=project({...s,roll:s.roll*(1-amount)});
  const [fx,fy]=place(q.J,q.K,.35);
- const foldX=fx*scale/step,foldY=-fy*scale/step;
-
+ let px=0,py=0,n=0;
  for(let j=0,k=0;j<H;j++)for(let i=0;i<W;i++,k++){
   const x=i-x0,y=j-y0;
   const u=floor(x*c+y*d),v=floor(y*c-x*d+.5);
-  const cell=(oy+v)*span+ox+u;
-  cells[k]=cell;
-  counts[cell*4+mask[k]]++;
-  if(mask[k]===3){px+=i;py+=j;n++}
+  const cell=(oy+v)*span+ox+u,id=mask[k],index=cell*4+id;
+  cells[k]=cell;count[index]++;sums[index]+=tone[k];
+  if(id===3){px+=x;py+=y;n++}
  }
  const ids=new Uint8Array(span*span),shade=new Uint8Array(ids.length);
- for(let i=0;i<ids.length;i++){
-  const k=i*4,r=counts[k+1],w=counts[k+2],p=counts[k+3];
-  if(!r&&!w&&!p)continue;
-  const area=step*step;
-  // Preserve narrow tips between the wider crown and the pom.
-  if(w>=.31*area||w>.06*area&&w+p>.55*area)ids[i]=2;
-  else if(r>=.34*area||r>.06*area&&r+p>.55*area)ids[i]=1;
-  const x=(i%span-ox+.5-foldX)*step/scale,y=(floor(i/span)-oy-foldY)*step/scale;
-  if(y>-.30&&y<.21&&x>-.17-.55*y&&x<.28+.36*y)shade[i]=1;
- }
- // Consolidate single-cell notches in the fleece and isolated points on
- // the crown. Preserve thin tails by requiring a broad row underneath.
- for(let i=span;i<ids.length-span;i++){
-  if(ids[i-1]===2&&ids[i+1]===2&&counts[i*4+2])ids[i]=2;
-  if(ids[i]===2&&!ids[i-1]&&!ids[i+1]&&!ids[i+span]&&
-     ids[i-span-1]===2&&ids[i-span+1]===2)ids[i]=0;
-  if(ids[i]===1&&!ids[i-1]&&!ids[i+1]&&!ids[i-span]&&
-     ids[i+span-1]===1&&ids[i+span+1]===1)ids[i]=0
- }
- // A separate square about the visible pom centroid keeps coarse rounding
- // from shifting the end of a long tail. Occlusion reduces its visible area.
+ const area=step*step,radius=sqrt(n/PI),power=2+amount;
  if(n){px/=n;py/=n}
- // Round the radius out to quarter tiles to avoid hairline gaps at the cuff.
- const half=Math.ceil(4*sqrt(n/PI)/step)/4;
- for(let j=0,k=0;j<H;j++)for(let i=0;i<W;i++,k++){
-  const x=i-px,y=j-py;
-  mask[k]=abs(x*c+y*d)<half&&abs(y*c-x*d)<half?3:ids[cells[k]]
+ for(let i=0;i<ids.length;i++){
+  const k=i*4,r=count[k+1],w=count[k+2],p=count[k+3];
+  if(!r&&!w&&!p)continue;
+  const u=i%span-ox+.5,v=floor(i/span)-oy;
+  const x=u*step/scale-fx,y=v*step/scale+fy;
+  if(y>-.30&&y<.21&&x>-.17-.55*y&&x<.28+.36*y)shade[i]=1;
+  // Round the pom progressively, only within its visible footprint.
+  const dx=abs(u-px*c-py*d)*step,dy=abs(v-py*c+px*d)*step;
+  if(p&&(p>=.5*area||pow(dx,power)+pow(dy,power)<=pow(radius,power)))ids[i]=3;
+  else if(w>=.4*area||w>.08*area&&w+p>.6*area)ids[i]=2;
+  else if(r>=.34*area||r>.08*area&&r+p>.6*area)ids[i]=1;
  }
- return {cells,shade}
+ // Keep single flecks from sticking out of broad runs of fleece.
+ for(let i=span;i<ids.length-span;i++){
+  if(ids[i]!==2||ids[i-1]||ids[i+1])continue;
+  for(const dir of [span,-span]){
+   if(!ids[i-dir]&&ids[i+dir-1]===2&&ids[i+dir+1]===2)ids[i]=0
+  }
+ }
+ for(let k=0;k<mask.length;k++){
+  const i=cells[k],id=ids[i],index=i*4+id;
+  mask[k]=id;
+  if(id)tone[k]=sums[index]/count[index]
+ }
+ return {cells,shade,ids,span}
 }
 function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
  const rgba=new Uint8ClampedArray(W*H*4);
@@ -548,7 +544,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
  }
  const pixel=clamp((s.style??0)-2);
  const coarse=clamp((s.style??0)-3);
- const tiles=coarse&&pixelTiles(s,mask,W,H,scale,x0,y0,coarse);
+ const tiles=coarse&&pixelTiles(s,mask,tone,W,H,scale,x0,y0,coarse);
  const visible=useHead(s)?tailBounds(mask,W,H):undefined;
  // A filtered continuous nap, bounded in contrast and anchored to the surface.
  if(!woolTable&&!quick&&napWeight){
@@ -594,7 +590,7 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
   const v=clamp(.5+(t-threshold)/(2*feather));
   return v*v*(3-2*v)
  }
- const line=clamp((drawn-1/3)*1.5)*(1-pixel);
+ const line=clamp((drawn-1/3)*1.5)*clamp(1-2*pixel);
  const plush=napWeight>0&&!quick;
  const lightMask=plush&&falloff(2,Math.ceil(scale*.080));
  const ballMask=plush&&falloff(3,Math.ceil(scale*.096));
@@ -623,13 +619,19 @@ function rasterHat(s,W,H,scale,x0,y0,quick=false,geometry){
   let t=tone[k];
   if(pixel){
    // Mark the outermost tile and the front edge of the white trim.
-   const edge=mask[k-1]<id||mask[k+1]<id||mask[k-W]<id||mask[k+W]<id;
-   const color=edge?[55,24,44]:id===1?
+   const j=tiles?tiles.cells[k]:k,ids=tiles?tiles.ids:mask,stride=tiles?tiles.span:W;
+   const edge=ids[j-1]<id||ids[j+1]<id||ids[j-stride]<id||ids[j+stride]<id;
+   const color=id===1?
     t<.38?[143,22,53]:t<.57?[202,27,52]:t<.88?[245,47,54]:[255,115,88]:
     t<.4?[150,145,183]:t<.58?[208,209,232]:[255,251,241];
    const flatColor=id!==1?[255,252,249]:tiles&&tiles.shade[tiles.cells[k]]?[188,33,51]:[236,40,53];
    const base=id===1?[250,34,38]:[255,255,255];
-   for(let c=0;c<3;c++)rgba[i+c]=mix(mix(base[c],color[c],pixel),flatColor[c],coarse);
+   const outline=edge?clamp(pixel*4)*clamp(1-coarse*1.7):0;
+   const ink=[55,24,44];
+   for(let c=0;c<3;c++){
+    const fill=mix(mix(base[c],color[c],pixel),flatColor[c],coarse);
+    rgba[i+c]=mix(fill,ink[c],outline)
+   }
    rgba[i+3]=255;
    continue
   }

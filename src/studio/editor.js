@@ -206,9 +206,12 @@ const hats=[1,5,0,2,3,4].map(n=>{
  btn.addEventListener('focus',warm);
  return {btn,shapeValues}
 });
-const looks=['毛绒','卡通','平面','细像素','像素风'].map((name,style)=>choice('#looks',name,()=>change(()=>s.style=style)));
+// Keep stored finishes 0..4 compatible. Fine pixels live halfway through
+// the last interval, without adding a fifth preset.
+const finishAt=value=>value<=2?value:2+(value-2)*2;
+const looks=['毛绒','卡通','平面','像素风'].map((name,i)=>choice('#looks',name,()=>change(()=>s.style=finishAt(i))));
 const styleRange=$('#style');
-styleRange.oninput=()=>{start();s.style=styleRange.valueAsNumber;update(true)};
+styleRange.oninput=()=>{start();s.style=finishAt(styleRange.valueAsNumber);update(true)};
 styleRange.onchange=styleRange.onblur=()=>{finish();update()};
 // Touch the rail to seek, or drag the caption for fine control. Keep native
 // keyboard, mouse and assistive input on the same range and undo path.
@@ -267,7 +270,7 @@ function renderThumbs(){
  lastThumbKey=key;
  const base={...original,circumference:s.circumference,ink:matched.ink};
  const items=hats.map(({btn,shapeValues})=>({btn,state:{...base,...shapeValues,style:s.style}}));
- looks.forEach((btn,style)=>items.unshift({btn,state:{...base,...finishParams,style,len:s.len,band:s.band,pom:s.pom,fur:s.fur,mirror:s.mirror,cut:s.cut}}));
+ looks.forEach((btn,style)=>items.unshift({btn,state:{...base,...finishParams,style:finishAt(style),len:s.len,band:s.band,pom:s.pom,fur:s.fur,mirror:s.mirror,cut:s.cut}}));
  const t=++thumbId;
  const current=()=>t===thumbId&&panel==='library';
  async function draw(){
@@ -382,10 +385,11 @@ function controls(){
  $('#exportOptions').hidden=!avatar;
  const st=effective();
  hats.forEach(({btn,shapeValues})=>btn.setAttribute('aria-pressed',matchesShape(shapeValues)));
- styleRange.value=s.style;
- const lo=floor(s.style),label=i=>looks[i].getAttribute('aria-label');
- styleRange.setAttribute('aria-valuetext',s.style===lo?label(lo):label(lo)+' → '+label(lo+1)+' '+Math.round((s.style-lo)*100)+'%');
- looks.forEach((button,i)=>button.setAttribute('aria-pressed',i===s.style));
+ const position=s.style<=2?s.style:2+(s.style-2)/2;
+ styleRange.value=position;
+ const lo=floor(position),label=i=>looks[i].getAttribute('aria-label');
+ styleRange.setAttribute('aria-valuetext',position===lo?label(lo):label(lo)+' → '+label(lo+1)+' '+Math.round((position-lo)*100)+'%');
+ looks.forEach((button,i)=>button.setAttribute('aria-pressed',i===position));
  $('#virtualHead').setAttribute('aria-checked',s.virtualHead);
  $('#rerollFur').disabled=s.fur===0;
  syncHeadPanel(view); // @beta

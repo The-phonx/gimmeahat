@@ -14,7 +14,11 @@ async page=>{
    const state=()=>t.evaluate(()=>JSON.stringify({...s,style:null}));
    const before=await state(),btn=t.locator('#looks button').last();
    if(await btn.getAttribute('aria-label')!==name)throw Error(name);
-   await t.locator('#looks button').nth(3).tap();
+   if(await t.locator('#looks button').count()!==4)throw Error('Expected four presets');
+   const slide=value=>t.locator('#style').evaluate((el,value)=>{
+    el.value=value;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'))
+   },value);
+   await slide(2.5);
    await t.waitForFunction(()=>s.style===3&&layerCaches[0]?.lastHat?.U===26);
    if(await state()!==before)throw Error('Fine pixel changed pose');
    const fine=await t.evaluate(()=>{
@@ -23,6 +27,15 @@ async page=>{
     return new Set(new Uint32Array(pixels.data.buffer)).size-1
    });
    if(fine!==8)throw Error('Fine pixel palette '+fine);
+   await slide(2.75);
+   await t.waitForFunction(()=>s.style===3.5&&layerCaches[0]?.lastHat?.key===planTexture(effective(),view,false,1).key);
+   if(await state()!==before)throw Error('Transition changed pose');
+   if(!await t.evaluate(()=>{
+    const {image}=view.sprite,g=image.getContext('2d');
+    const data=g.getImageData(0,0,image.width,image.height);
+    const colors=new Set(new Uint32Array(data.data.buffer));
+    return colors.size>4&&colors.size<=17&&$('#style').getAttribute('aria-valuetext').endsWith('75%')
+   }))throw Error('Unexpected transition palette or slider label');
    await btn.tap();
    const ready=()=>t.waitForFunction(()=>s.style===4&&view?.sprite&&layerCaches[0]?.lastHat?.key===planTexture(effective(),view,false,1).key);
    await ready();

@@ -66,7 +66,7 @@ const translations={
  cancelCrop:['取消','Cancel','キャンセル'],cut:['使用头像','Use photo','決定'],shrink:['缩小选框','Shrink crop','選択範囲を縮小'],enlarge:['放大选框','Enlarge crop','選択範囲を拡大'],cutPreview:['裁剪预览','Crop preview','切り抜きプレビュー'],cropScreen:['拖动裁剪框','Drag to crop','ドラッグで切り抜き'],
  success:['完成','Done','完了'],error:['操作失败，请重试','Could not complete. Try again.','もう一度お試しください'],invalid:['请换一张有效图片','Choose a valid image','別の画像を選択してください'],small:['图片分辨率较低','Low image resolution','画像の解像度が低いです'],
  shapes:['经典 尖短 扁短 厚绒 长垂 超长','Classic Pointed Folded Plush Drooping Extra-long','定番 とんがり 折り返し ふわふわ 垂れ帽子 ロング'],
- styles:['毛绒 卡通 平面 细像素 像素风','Plush Cartoon Flat Fine-pixel Pixel','毛皮 カートゥーン フラット 細密ドット ドット絵']
+ styles:['毛绒 卡通 平面 像素风','Plush Cartoon Flat Pixel','毛皮 カートゥーン フラット ドット絵']
 };
 const languages=['zh','en','ja'];
 let language=navigator.language.split('-')[0];
